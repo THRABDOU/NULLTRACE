@@ -1,0 +1,71 @@
+# Local REST API
+
+Phase 6 provides a single-operator API. It defaults to `127.0.0.1:8080`. The process accepts only canonical numeric loopback listeners with a nonzero port. There is no public listener or remote access mode. The operator has access to every site in this local database. Site UUIDs scope requests and database queries. They do not establish separate user permissions.
+
+## Start locally
+
+Configure the local PostgreSQL URL as described in [history setup](HISTORY.md). Run `nulltrace history migrate` with the migration role before serving. Switch to the application role. Provide a fresh 32-byte random secret encoded as 64 hex characters in the process environment variable `NULLTRACE_API_TOKEN`. Keep it out of URLs, command arguments, source control and logs. This PowerShell example generates it without printing it.
+
+```powershell
+$randomBytes = New-Object byte[] 32
+$generator = [Security.Cryptography.RandomNumberGenerator]::Create()
+$generator.GetBytes($randomBytes)
+$generator.Dispose()
+$env:NULLTRACE_API_TOKEN = [BitConverter]::ToString($randomBytes).Replace('-', '')
+[Array]::Clear($randomBytes, 0, $randomBytes.Length)
+.\bin\nulltrace.exe serve --listen 127.0.0.1:8080
+```
+
+Omitting `--listen` uses the normal user configuration and defaults. Use Ctrl+C for orderly shutdown. Remove the environment variable after stopping. Rotate the token by restarting with a new value. For a command client in a child process of the same configured shell, use an Authorization header with the Bearer scheme. No cookies or browser sessions are issued.
+
+## Requests
+
+GET `/healthz` checks process liveness without authentication. Every route below starts with `/api/v1` and requires `Authorization: Bearer <token>`. Always use the exact listener address in Host. Browser Origin, if present, must be its exact HTTP origin. Requests from other origins and cross-site fetches are denied. POST also requires `X-NetDoctor-CSRF: 1` and `Content-Type: application/json`. Use an empty object for cancellation. No cross-origin permissions are granted.
+
+Bodies are UTF-8 JSON objects up to 64 KiB. Unknown fields, duplicate keys, nulls and trailing values are rejected. Lists accept `limit` from 1 to 100 (default 25) and `offset` from 0 to 100000. Advance offset by the page size until fewer items are returned. Query parameters must be unique. Errors use a JSON object such as `{"error":"Bad Request"}`. Responses disable caching.
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /sites | List site UUIDs, names and authorized scopes |
+| POST /sites | Create a unique site with name and scopes. Returns 201 |
+| GET /sites/{site}/devices | List inventory devices |
+| POST /sites/{site}/devices | Add a unique in-scope device. Returns 201 |
+| GET /sites/{site}/jobs | List recent job IDs, source, type, status and creation time |
+| POST /sites/{site}/discover/preview | Preview a scope array and one numeric management port (default 22) |
+| POST /sites/{site}/collect/preview | Preview an explicit devices array of reviewed inventory keys |
+| POST /sites/{site}/discover | Submit the approved discovery plan |
+| POST /sites/{site}/collect | Submit the approved collection plan |
+| POST /sites/{site}/audit | Reevaluate saved evidence using a source_job UUID |
+| GET /jobs/{job}?site={site} | Read job state, request metadata and any discovery results |
+| POST /jobs/{job}/cancel?site={site} | Request cancellation of a queued or running job |
+| GET /sites/{site}/topology?job={job} | Read the observed graph for a collection or audit |
+| GET /sites/{site}/findings?job={job} | List findings from that job with pagination |
+| GET /sites/{site}/snapshots | List snapshots with pagination |
+| POST /sites/{site}/snapshots/compare | Compare snapshot UUIDs in from and to using the Phase 3 evidence rules |
+| GET /jobs/{job}/report?site={site}&format=json | Export a collection or audit. Format may also be html |
+
+Example request bodies use synthetic documentation addresses. Creating an inventory record never initiates network activity.
+
+```json
+{"name":"synthetic","scopes":["192.0.2.0/29"]}
+```
+
+```json
+{"id":"sw-a","vendor":"unverified","address":"192.0.2.1","port":22}
+```
+
+Use the existing CLI inventory workflow to review profiles and assign verified topology names. Device creation accepts the same fields as inventory files. A new site never silently overwrites another site. The API does not expose SQL, shell commands, SSH command strings, filesystem paths or credential input.
+
+## Asynchronous jobs
+
+An audit accepts `{"source_job":"<job-UUID>"}` for an existing original history record or collection at that site. It reevaluates link rules from the captured devices, retains matching documented exceptions, and stores a separate report and findings. It creates no new observations or snapshots. A completed audit may contain FAIL findings. Deleting a source job also deletes its derived audits. Active jobs and their sources are protected. Use the incident CLI for IF-001 and IF-002, which require additional operator evidence.
+
+Submissions return 202 with job_id and site_id. Poll job status until completed, partial, failed, canceled or interrupted. A cancellation response indicates that the request was recorded. It does not guarantee that already completed work was stopped. The service admits two background jobs, one per site, independently of HTTP request lifetimes. Ctrl+C cancels background work. PostgreSQL session locks, recovery and task limits are described in [discovery](DISCOVERY.md). An unfinished job after process loss is reconciled by the next job at that site or the CLI recovery command.
+
+## Live authorization
+
+Normal startup permits previews and stored evidence analysis. For a live operation, obtain explicit owner authorization for the site, exact targets, protocol, read-only access and time window. Review the API preview from the imported inventory. Discovery takes `{"scope":["<approved-IP>"],"port":22}`. Collection takes `{"devices":["<verified-key>"]}`.
+
+Restart the server with `--live-site <site-UUID> --approval <preview-hash>` to enable that exact discovery plan. For collection, additionally supply `--user <user> --known-hosts <verified-file>` and enter the SSH password interactively in the server terminal. The run request must repeat the preview fields with `"authorized":true` and the matching `"approval"` value. One successfully admitted live job consumes the approval. Stop the server at the end of the approved window. No automatic reauthorization or time-window inference occurs. The password stays in server memory until shutdown. Use the existing SSH host-key enrollment procedure.
+
+Invalid input returns 400, missing authentication 401, rejected origin or live authorization 403, unavailable scoped evidence 404, job admission or state conflicts 409, oversized bodies 413, unsupported media 415 and HTTP saturation 429. Error responses omit request data and underlying driver errors. The server bounds concurrent handlers at eight and sets read, write and idle timeouts. Keep the service local. Build with the dashboard tag for the [local browser UI](DASHBOARD.md).

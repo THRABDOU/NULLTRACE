@@ -1,0 +1,168 @@
+// Private staging only. Never tag, publish, copy operator files or modify Git.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const projectLicense = readFileSync(join(root, "LICENSE"));
+assert.equal(
+  createHash("sha256").update(projectLicense).digest("hex"),
+  "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "Expected the official Apache License 2.0 text",
+);
+const version = "v0.1.0-experimental";
+const targets = {
+  windows: "nulltrace-windows-amd64.exe",
+  linux: "nulltrace-linux-amd64",
+};
+const host = process.platform === "win32" ? "windows" : process.platform;
+assert(
+  host in targets && process.arch === "x64",
+  "Run on Windows or Linux amd64",
+);
+const licenses = readFileSync(
+  join(root, "web/dist/assets/licenses.txt"),
+  "utf8",
+);
+const base = join(root, "bin");
+mkdirSync(base, { recursive: true });
+const output = mkdtempSync(join(base, version + "-"));
+const file = (name) => join(output, name);
+const run = (program, args, env = {}) =>
+  execFileSync(program, args, {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+    env: { ...process.env, ...env },
+    timeout: 300000,
+  });
+const modules = new Map();
+for (const [os, name] of Object.entries(targets)) {
+  const env = {
+    GOOS: os,
+    GOARCH: "amd64",
+    GOAMD64: "v1",
+    CGO_ENABLED: "0",
+    GOFLAGS: "",
+    GOWORK: "off",
+    GOTOOLCHAIN: "local",
+  };
+  const flags = [
+    "-mod=readonly",
+    "-tags=dashboard",
+    "-trimpath",
+    "-buildvcs=false",
+  ];
+  const deps = run(
+    "go",
+    [
+      "list",
+      "-deps",
+      "-mod=readonly",
+      "-tags=dashboard",
+      "-f",
+      "{{with .Module}}{{if not .Main}}{{.Path}}@{{.Version}}\t{{.Dir}}{{end}}{{end}}",
+      "./cmd/nulltrace",
+    ],
+    env,
+  );
+  for (const row of deps.split(/\r?\n/).filter(Boolean)) {
+    const [id, dir] = row.split("\t");
+    modules.set(id, dir);
+  }
+  run(
+    "go",
+    [
+      "build",
+      ...flags,
+      "-ldflags=-X main.version=" + version,
+      "-o",
+      file(name),
+      "./cmd/nulltrace",
+    ],
+    env,
+  );
+}
+assert.equal(
+  run(file(targets[host]), ["version"]).trim(),
+  "nulltrace " + version,
+);
+const files = Object.values(targets);
+function add(name, content) {
+  writeFileSync(file(name), content, { flag: "wx" });
+  files.push(name);
+}
+for (const [scenario, expected] of Object.entries({
+  matching: "PASS",
+  mismatch: "FAIL",
+  incomplete: "UNKNOWN",
+  exception: "EXCEPTED",
+})) {
+  const json = run(file(targets[host]), [
+    "audit",
+    "--offline",
+    scenario,
+    "--json",
+  ]);
+  const report = JSON.parse(json);
+  assert.equal(report.mode, "OFFLINE");
+  assert.equal(report.source_kind, "synthetic_fixture");
+  assert.equal(report.assessment, expected);
+  if (scenario === "mismatch" || scenario === "incomplete") {
+    const example = join(root, "docs/examples/synthetic-" + scenario + ".json");
+    assert.deepEqual(
+      report,
+      JSON.parse(readFileSync(example, "utf8")),
+      "Reviewed example differs from the offline command: " + scenario,
+    );
+  }
+  add("synthetic-" + scenario + ".json", json);
+}
+const goroot = run("go", ["env", "GOROOT"], { GOTOOLCHAIN: "local" }).trim();
+modules.set(
+  run("go", ["env", "GOVERSION"]).trim() + " runtime and standard library",
+  goroot,
+);
+const notices = [...modules.keys()].sort().map((id) => {
+  const dir = modules.get(id);
+  const texts = ["LICENSE", "NOTICE", "PATENTS"]
+    .filter((name) => name === "LICENSE" || existsSync(join(dir, name)))
+    .map((name) => readFileSync(join(dir, name), "utf8"));
+  return id + "\n\n" + texts.join("\n\n");
+});
+add("THIRD-PARTY.txt", notices.join("\n\n") + "\n\n" + licenses);
+add("LICENSE", projectLicense);
+for (const name of ["NOTICE", "THIRD_PARTY_NOTICES.md"])
+  add(name, readFileSync(join(root, name)));
+add(
+  "EXPERIMENTAL.txt",
+  "NULLTRACE — Network Diagnostic Engine\nTrace the unseen.\nExperimental build. Hardware support unverified. Review docs/RELEASE.md in the source tree before use. See LICENSE, NOTICE, THIRD_PARTY_NOTICES.md and THIRD-PARTY.txt.\n",
+);
+function digest(name) {
+  return createHash("sha256")
+    .update(readFileSync(file(name)))
+    .digest("hex");
+}
+const manifest =
+  files
+    .sort()
+    .map((name) => digest(name) + "  " + name)
+    .join("\n") + "\n";
+writeFileSync(file("SHA256SUMS"), manifest, { flag: "wx" });
+for (const row of readFileSync(file("SHA256SUMS"), "utf8")
+  .trimEnd()
+  .split("\n")) {
+  const [hash, name] = row.split("  ");
+  assert.equal(digest(name), hash);
+}
+console.log("Verified private staging directory", output);
+console.log(manifest);

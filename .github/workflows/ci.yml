@@ -1,0 +1,138 @@
+name: NULLTRACE verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+        env:
+          POSTGRES_DB: netdoctor_test
+          POSTGRES_USER: netdoctor_test
+          # Disposable CI service credential, never used outside this runner.
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U netdoctor_test -d netdoctor_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      GOTOOLCHAIN: local
+      NETDOCTOR_TEST_DATABASE_URL: postgres://netdoctor_test:disposable-ci-only@127.0.0.1:5432/netdoctor_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+      - name: PostgreSQL integration and race checks
+        run: go test -race -count=1 -v ./internal/storage
+  baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+      - name: Check formatting
+        run: |
+          $files = @(git ls-files '*.go')
+          $unformatted = & gofmt -l $files
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($unformatted) { throw "Unformatted Go files: $unformatted" }
+      - name: Vet
+        run: go vet ./...
+      - name: Unit tests
+        run: go test -count=1 ./...
+      - name: Build and test dashboard
+        working-directory: web
+        run: |
+          node --version
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run format:check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+      - name: Verify embedded production assets and dashboard build
+        run: |
+          go mod verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet -tags dashboard ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -tags dashboard -count=1 ./...
+      - name: Browser component checks
+        if: runner.os == 'Linux'
+        working-directory: web
+        run: |
+          $env:CHROME_PATH = (Get-Command google-chrome -ErrorAction Stop).Source
+          npm run test:browser
+      - name: Native build and CLI smoke checks
+        run: |
+          $binary = if ($IsWindows) { './bin/nulltrace.exe' } else { './bin/nulltrace' }
+          go build -trimpath -o $binary ./cmd/nulltrace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = & $binary version
+          if ($LASTEXITCODE -ne 0 -or $version -ne 'nulltrace dev') { throw 'Version smoke test failed' }
+          & $binary config check config.example.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in @(@{Name='matching'; Outcome='PASS'}, @{Name='mismatch'; Outcome='FAIL'}, @{Name='incomplete'; Outcome='UNKNOWN'}, @{Name='exception'; Outcome='EXCEPTED'})) {
+            $report = (& $binary audit --offline $case.Name --json) | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($report.mode -ne 'OFFLINE' -or $report.assessment -ne $case.Outcome) { throw 'Offline audit smoke test failed' }
+          }
+          & $binary unknown-command
+          if ($LASTEXITCODE -ne 2) { throw 'Expected invalid-command exit code 2' }
+          exit 0
+      - name: Verify synthetic training data against the native CLI
+        run: node scripts/labs.mjs --check
+      - name: Smoke-test native experimental package
+        run: node scripts/package.mjs
+      - name: Race detector (Linux)
+        if: runner.os == 'Linux'
+        run: go test -race -tags dashboard ./...
+      - name: Configuration fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/config -run=^$ -fuzz=FuzzDecode -fuzztime=10s -parallel=2
+      - name: Command parser fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/adapters/ciscoios -run=^$ -fuzz=FuzzParsers -fuzztime=10s -parallel=2
+      - name: VLAN set fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/adapters/ciscoios -run=^$ -fuzz=FuzzVLANs -fuzztime=10s -parallel=2
+      - name: Snapshot canonicalization fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/domain -run=^$ -fuzz=FuzzSnapshotSetOrder -fuzztime=10s -parallel=2
+      - name: Discovery scope fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/discovery -run=^$ -fuzz=FuzzPreview -fuzztime=10s -parallel=2
+      - name: API body fuzz smoke (Linux)
+        if: runner.os == 'Linux'
+        run: go test ./internal/api -run=^$ -fuzz=FuzzSiteBody -fuzztime=10s -parallel=2

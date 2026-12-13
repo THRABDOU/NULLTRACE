@@ -1,0 +1,15 @@
+BEGIN;
+ALTER TABLE devices ADD COLUMN topology_name text NOT NULL DEFAULT '';
+ALTER TABLE collection_jobs DROP CONSTRAINT collection_jobs_status_check;
+ALTER TABLE collection_jobs ADD CHECK(status IN ('queued','running','completed','partial','failed','canceled','interrupted'));
+ALTER TABLE collection_jobs DROP CONSTRAINT collection_jobs_source_kind_check;
+ALTER TABLE collection_jobs ADD CHECK(source_kind IN ('live_ssh','synthetic_fixture','live_tcp'));
+ALTER TABLE collection_jobs ALTER COLUMN report DROP NOT NULL;
+ALTER TABLE collection_jobs ADD COLUMN job_type text NOT NULL DEFAULT 'legacy' CHECK(job_type IN ('legacy','collection','discovery'));
+ALTER TABLE collection_jobs ADD COLUMN request jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE collection_jobs ADD COLUMN started_at timestamptz;
+ALTER TABLE collection_jobs ADD COLUMN finished_at timestamptz;
+ALTER TABLE collection_jobs ADD COLUMN cancel_requested boolean NOT NULL DEFAULT false;
+ALTER TABLE collection_jobs ADD COLUMN discovery jsonb;
+CREATE INDEX active_site_jobs ON collection_jobs(site_id) WHERE status IN ('queued','running');
+COMMIT;

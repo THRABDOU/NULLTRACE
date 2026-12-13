@@ -1,0 +1,235 @@
+{
+  "mode": "OFFLINE",
+  "scenario": "mismatch",
+  "description": "Synthetic two-switch pair: VLAN 30 is allowed only at SW-A.",
+  "source_kind": "synthetic_fixture",
+  "assessment": "FAIL",
+  "complete": true,
+  "devices": [
+    {
+      "id": "sw-a",
+      "name": "SW-A",
+      "interfaces": [
+        {
+          "native_vlan": 1,
+          "name": "GigabitEthernet1/0/1",
+          "mode": "trunk",
+          "allowed_vlans": [
+            10,
+            20,
+            30
+          ],
+          "evidence": [
+            {
+              "observation_id": "sw-a/trunks",
+              "line": 2
+            },
+            {
+              "observation_id": "sw-a/trunks",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "neighbors": [
+        {
+          "local_interface": "GigabitEthernet1/0/1",
+          "remote_name": "SW-B",
+          "remote_interface": "GigabitEthernet1/0/1",
+          "evidence": {
+            "observation_id": "sw-a/neighbors",
+            "line": 2
+          }
+        }
+      ],
+      "trunks": {
+        "id": "sw-a/trunks",
+        "device_id": "sw-a",
+        "command": "show interfaces trunk",
+        "parser_version": "ciscoios-offline-v1",
+        "source_kind": "synthetic_fixture",
+        "source": "trunk-a.txt",
+        "observed_at": "2026-12-01T00:00:00Z",
+        "completeness": "complete"
+      },
+      "neighbor_observation": {
+        "id": "sw-a/neighbors",
+        "device_id": "sw-a",
+        "command": "show cdp neighbors",
+        "parser_version": "ciscoios-offline-v1",
+        "source_kind": "synthetic_fixture",
+        "source": "neighbors-a.txt",
+        "observed_at": "2026-12-01T00:00:00Z",
+        "completeness": "complete"
+      }
+    },
+    {
+      "id": "sw-b",
+      "name": "SW-B",
+      "interfaces": [
+        {
+          "native_vlan": 1,
+          "name": "GigabitEthernet1/0/1",
+          "mode": "trunk",
+          "allowed_vlans": [
+            10,
+            20
+          ],
+          "evidence": [
+            {
+              "observation_id": "sw-b/trunks",
+              "line": 2
+            },
+            {
+              "observation_id": "sw-b/trunks",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "neighbors": [
+        {
+          "local_interface": "GigabitEthernet1/0/1",
+          "remote_name": "SW-A",
+          "remote_interface": "GigabitEthernet1/0/1",
+          "evidence": {
+            "observation_id": "sw-b/neighbors",
+            "line": 2
+          }
+        }
+      ],
+      "trunks": {
+        "id": "sw-b/trunks",
+        "device_id": "sw-b",
+        "command": "show interfaces trunk",
+        "parser_version": "ciscoios-offline-v1",
+        "source_kind": "synthetic_fixture",
+        "source": "trunk-b-mismatch.txt",
+        "observed_at": "2026-12-01T00:00:00Z",
+        "completeness": "complete"
+      },
+      "neighbor_observation": {
+        "id": "sw-b/neighbors",
+        "device_id": "sw-b",
+        "command": "show cdp neighbors",
+        "parser_version": "ciscoios-offline-v1",
+        "source_kind": "synthetic_fixture",
+        "source": "neighbors-b.txt",
+        "observed_at": "2026-12-01T00:00:00Z",
+        "completeness": "complete"
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      "sw-a",
+      "sw-b"
+    ],
+    "links": [
+      {
+        "id": "sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+        "a": {
+          "device_id": "sw-a",
+          "interface": "GigabitEthernet1/0/1"
+        },
+        "b": {
+          "device_id": "sw-b",
+          "interface": "GigabitEthernet1/0/1"
+        },
+        "status": "confirmed",
+        "evidence": [
+          {
+            "observation_id": "sw-a/neighbors",
+            "line": 2
+          },
+          {
+            "observation_id": "sw-b/neighbors",
+            "line": 2
+          }
+        ]
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "VLAN-001/1/sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+      "rule_id": "VLAN-001",
+      "rule_version": "1",
+      "scope": "link",
+      "link_id": "sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+      "outcome": "FAIL",
+      "severity": "warning",
+      "summary": "Allowed VLAN sets differ; potential trunk inconsistency, not a proven root cause.",
+      "only_a": [
+        30
+      ],
+      "only_b": [],
+      "evidence": [
+        {
+          "observation_id": "sw-a/neighbors",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-b/neighbors",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-a/trunks",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-a/trunks",
+          "line": 5
+        },
+        {
+          "observation_id": "sw-b/trunks",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-b/trunks",
+          "line": 5
+        }
+      ],
+      "recommendation": "Confirm intended VLAN membership and affected endpoints before any independent remediation."
+    },
+    {
+      "native_a": 1,
+      "native_b": 1,
+      "id": "VLAN-002/1/sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+      "rule_id": "VLAN-002",
+      "rule_version": "1",
+      "scope": "link",
+      "link_id": "sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+      "outcome": "PASS",
+      "severity": "info",
+      "summary": "Observed native VLANs match.",
+      "only_a": null,
+      "only_b": null,
+      "evidence": [
+        {
+          "observation_id": "sw-a/neighbors",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-b/neighbors",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-a/trunks",
+          "line": 2
+        },
+        {
+          "observation_id": "sw-b/trunks",
+          "line": 2
+        }
+      ],
+      "recommendation": "Verify both trunk endpoints and their intended native VLANs."
+    }
+  ],
+  "limitations": [
+    "Synthetic fixtures only; no device was contacted and no hardware/firmware support is verified.",
+    "Observation timestamps are fixed fixture metadata, not collection times.",
+    "VLAN-001 compares allowed sets only; matching sets do not prove connectivity or correct design.",
+    "Graph coverage is limited to supplied observations; no neighbor is authorized for connection."
+  ]
+}

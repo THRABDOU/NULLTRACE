@@ -1,0 +1,12 @@
+BEGIN;
+DELETE FROM collection_jobs WHERE report IS NULL OR source_kind='live_tcp';
+UPDATE collection_jobs SET status='interrupted' WHERE status IN ('queued','running');
+DROP INDEX active_site_jobs;
+ALTER TABLE collection_jobs DROP COLUMN discovery, DROP COLUMN cancel_requested, DROP COLUMN finished_at, DROP COLUMN started_at, DROP COLUMN request, DROP COLUMN job_type;
+ALTER TABLE collection_jobs ALTER COLUMN report SET NOT NULL;
+ALTER TABLE collection_jobs DROP CONSTRAINT collection_jobs_status_check;
+ALTER TABLE collection_jobs ADD CHECK(status IN ('completed','partial','failed','canceled','interrupted'));
+ALTER TABLE collection_jobs DROP CONSTRAINT collection_jobs_source_kind_check;
+ALTER TABLE collection_jobs ADD CHECK(source_kind IN ('live_ssh','synthetic_fixture'));
+ALTER TABLE devices DROP COLUMN topology_name;
+COMMIT;

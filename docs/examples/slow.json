@@ -1,0 +1,10 @@
+{
+ "type":"slow-network","segment":"192.0.2.0/29","destination":"192.0.2.5",
+ "start":"2026-12-01T00:00:00Z","source":"synthetic_fixture","vlan":30,
+ "port":{"device":"sw-a","interface":"Gi1/0/1","intended_up":true,
+ "admin":"up","oper":"up","state_at":"2026-12-01T00:00:03Z",
+ "samples":[
+ {"at":"2026-12-01T00:00:00Z","epoch":1,"errors":10,"drops":0,"octets":0,"speed_bps":100000000},
+ {"at":"2026-12-01T00:00:10Z","epoch":1,"errors":15,"drops":2,"octets":75000000,"speed_bps":100000000}
+ ]}
+}

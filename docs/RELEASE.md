@@ -1,0 +1,134 @@
+# Manual release verification
+
+The local build identifier is `v0.1.0-experimental`. It does not imply a tag,
+public download or verified hardware support. See the [release audit](RELEASE_READINESS.md).
+Use the synthetic scenarios first. Do not install on a production management
+host or connect to real equipment on the basis of these results.
+
+## What has been exercised
+
+| Area | Evidence | Remaining limit |
+| --- | --- | --- |
+| Windows amd64 | Native Go and race tests, packaged command smoke, browser tests and PostgreSQL integration | Hosted CI pending |
+| Linux amd64 | Cross-built executable, embedded assets and binary scan | Native execution, host interface suggestions and CI pending |
+| Cisco IOS-style VLAN and CDP | Offline fixtures and controlled SSH test doubles | Zero physical devices, models or firmware versions verified |
+| Discovery and cancellation | Synthetic scope, blocked-probe cancellation, storage and authorization tests | No real network campaign |
+| History and dashboard | Snapshot comparisons, stored audits, JSON and HTML, missing evidence and keyboard tests | No multi-user or remote operation |
+| Incident ranking | Supplied synthetic case evidence | No measured diagnostic accuracy or field timing |
+
+The [mismatch example](examples/synthetic-mismatch.json) reports a VLAN
+difference on an observed synthetic pair. [Incomplete evidence](examples/synthetic-incomplete.json)
+shows why a missing observation cannot support a pass. These are regression
+examples, not independent field measurements.
+
+## Build and install locally
+
+From a trusted checkout use Go 1.27.5, Node 24.12.0 and npm 11.6.2
+as tested. The first dependency download needs registry access. Use npm.cmd
+on Windows where appropriate. Run from the repository root.
+
+```text
+go mod download
+go mod verify
+npm --prefix web ci --no-audit --no-fund
+npm --prefix web run test:ci
+npm --prefix web run build
+go vet -tags dashboard ./...
+go test -tags dashboard -count=1 ./...
+node scripts/package.mjs
+```
+
+Build only from reviewed source and a fresh web build. The staging script
+requires Windows or Linux amd64. It creates a unique ignored directory under
+bin, cross-compiles both platforms with the dashboard enabled and cgo disabled,
+checks the host version and four offline outcomes, collects dependency
+licenses, then writes and rereads SHA256SUMS. Discard incomplete stages on
+failure. It does not sign, publish, tag or copy operator configuration.
+Checksums detect changes only when compared with a trusted manifest.
+
+In that directory verify with `sha256sum -c SHA256SUMS` on Linux. On Windows
+use PowerShell.
+
+```powershell
+Get-Content -LiteralPath SHA256SUMS | ForEach-Object {
+    $hash, $file = $_ -split '  ', 2
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $hash) {
+        throw "Checksum mismatch for $file"
+    }
+}
+```
+
+Keep the matching binary, notices and experimental warning in an owner-only
+directory. On Linux set the executable mode to 700 after transfer. On Windows
+restrict access through the directory ACL. Run without elevation. Try
+`./nulltrace-linux-amd64 audit --offline matching` or
+`.\nulltrace-windows-amd64.exe audit --offline mismatch`. Expect PASS and
+FAIL respectively. Use [dashboard setup](DASHBOARD.md) with that same binary
+for authenticated local history. The packaged binary requires no Node runtime.
+Use a separately provisioned local PostgreSQL database for persistence.
+
+## Review before distribution
+
+- Check the actual dependency closure and licenses in THIRD-PARTY.txt.
+  Retain LICENSE, NOTICE and THIRD_PARTY_NOTICES.md with both executables.
+  The Go modules use MIT or BSD-style notices. The web runtime includes MIT,
+  ISC and OFL notices. Dev and platform-specific npm dependencies also list
+  Apache-2.0, BSD-3-Clause and MPL-2.0. Review obligations again if shipping
+  tools or dependencies separately. See the [license](../LICENSE) for original code.
+- Run `npm --prefix web audit`, `govulncheck -tags dashboard ./...` and
+  `govulncheck -mode binary <binary>` on both outputs. Also run
+  `node scripts/scan.mjs` with Gitleaks on PATH or GITLEAKS_PATH set to the
+  executable. It checks current tracked and nonignored untracked text, skipping
+  standard go.sum digests. Review the two screenshots visually. Scan commit
+  history separately before publication. Ignored operator files are outside
+  the working-tree check. Scanners do not prove absence of sensitive data.
+- Review the exact SSH profile in internal/transport/ssh.go. Only
+  `show interfaces trunk` and `show cdp neighbors` are admitted. Verify
+  known_hosts independently, use a dedicated read-only identity and stop on
+  any key mismatch. Keep secrets out of arguments, reports and screenshots.
+  API tokens cover the entire local database. Use a fresh token each session
+  and stop the process afterwards. Restrict database privileges, logs,
+  backups, browser downloads and the user's configuration directory.
+- History is retained until explicitly deleted. Agree on a retention period,
+  encrypted backup location, recovery test and authorized custodian before
+  capture. Review baseline protection and cascading deletion in
+  [history](HISTORY.md). Expire exports and backup copies separately.
+- Run both native CI jobs on a private remote, inspect their logs and execute
+  the packaged app on Linux against a disposable migrated database. Verify
+  login, embedded assets and an offline report. Test race detection and the
+  PostgreSQL suite. No workflow here deploys or publishes anything.
+
+## Authorized lab record
+
+Before any live test record the owner's written approval, precise targets,
+protocol, time window, approved read-only role, verified keys, stop conditions
+and retention decision privately. Keep credentials and real device output
+outside the repository. Use the [controlled workflow](DISCOVERY.md) only
+within that scope. Stop on expiry, unexpected identity, extra targets, or
+device distress. Never change network configuration to create a test case.
+
+For each independently labeled existing pair record anonymized model/firmware,
+evidence completeness, expected versus observed VLAN findings, duration,
+resource use and reviewer disposition. Cover an aligned trunk and an asymmetric
+trunk, plus missing evidence. Validate scope rejection, cancellation and
+snapshot comparison. Record unknowns separately from passes. Include sample
+size and denominators for any accuracy claims. Recheck sanitized examples
+with the owner. No such field data has been collected.
+
+## Troubleshooting and release decision
+
+| Symptom | Action |
+| --- | --- |
+| Missing embedded dist assets | Run the web build before compiling with the dashboard tag |
+| Connection refused or invalid token | Verify the numeric loopback URL, current process token and database setup |
+| HTTP 403 | Check exact origin and approved operation scope. Keep protections enabled |
+| Incomplete or unknown finding | Inspect source lines, parser capability and reciprocal evidence |
+| Host key mismatch | Stop and reverify identity independently |
+| Snapshot comparison unavailable | Check site, device, schema, source, parser version and completeness |
+
+Keep the candidate private until the owner approves the name, license, exact
+source revision, evidence and distribution. After approval and the required
+checks, tag the reviewed commit with the agreed version, rebuild from that
+clean tag, recheck both native artifacts and publish only the approved files
+and their matching manifest. Never publish the working directory. A stronger
+support claim requires measured hardware evidence.

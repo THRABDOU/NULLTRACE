@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>NULLTRACE · Network engineering report</title>
+<style>
+body{margin:32px auto;padding:0 20px;max-width:980px;color:#15243d;line-height:1.55;font-family:system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2{border-bottom:2px solid #087769;padding-bottom:8px}
+h3,strong{color:#15515f}article{border:1px solid #bfd1dc;padding:0 16px 12px;margin:16px 0;border-radius:10px}
+small,code{color:#395375}summary{cursor:pointer}pre{white-space:pre-wrap}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;border-bottom:1px solid #c6d6dd;padding:8px}
+@media print{body{font-size:11pt;margin:0}article,tr{break-inside:avoid}h2,h3{break-after:avoid}}
+</style></head><body>
+<h1>NULLTRACE · Network engineering report</h1>
+<p><strong>{{.Report.Mode}} · {{.Report.SourceKind}} · {{.Report.Assessment}}</strong> · {{if .Report.Complete}}Complete{{else}}Partial evidence{{end}}</p>
+<p>Site {{.SiteID}} · Job {{.ID}} · {{.Status}} · Created {{stamp .CreatedAt}}</p>
+<p>{{.Report.Description}}</p>
+<h2>Scope and confidence</h2>
+<p>{{len .Report.Devices}} devices · {{len .Report.Graph.Links}} observed links · {{len .Report.Findings}} checks</p>
+<p>No ICMP ping or TCP test result is included in this audit. Packet loss, end-to-end reachability and outage cause are unknown. An allowed VLAN list describes configuration only.</p>
+<ul>{{range .Report.Limitations}}<li>{{.}}</li>{{end}}</ul>
+<h2>Findings</h2>
+<p>Each line reference counts from the first row of that device’s command output, including headings and blank rows. Only the parsed records are stored.</p>
+{{range .Report.Findings}}
+<article><h3>{{.Outcome}} · {{.RuleID}} v{{.RuleVersion}} · {{.Severity}}</h3>
+<p>{{.Summary}}</p>
+{{$f := .}}{{with index $.Links .LinkID}}{{if .ID}}
+<p><strong>{{port .A}} ↔ {{port .B}}</strong> · {{.Status}}</p>
+{{if $f.OnlyA}}<p>{{port .A}} allows VLANs {{vlans $f.OnlyA}}. {{port .B}} omits them.</p>{{end}}
+{{if $f.OnlyB}}<p>{{port .B}} allows VLANs {{vlans $f.OnlyB}}. {{port .A}} omits them.</p>{{end}}
+{{if and $f.NativeA $f.NativeB}}<p>Native VLAN on {{port .A}} is {{$f.NativeA}}. On {{port .B}} it is {{$f.NativeB}}.</p>{{end}}
+{{end}}{{end}}
+{{if eq .Outcome "UNKNOWN"}}<p>There is insufficient evidence for a verdict. Review the capture gaps before attributing a symptom to this link.</p>
+{{else if eq .Outcome "EXCEPTED"}}<p>Recorded exception · {{.ExceptionReason}}. Verify that this approval still covers the affected VLANs and ports.</p>
+{{else if eq .Outcome "FAIL"}}
+{{if eq .RuleID "VLAN-001"}}<p>Traffic on the differing VLANs may lose this path. Check design intent, peer membership and forwarding state before recommending a change.</p>{{end}}
+{{if eq .RuleID "VLAN-002"}}<p>Untagged frames may enter different VLANs on opposite ends. Verify native tagging policy and the intended VLAN.</p>{{end}}
+{{end}}
+<p><strong>Next check</strong> · {{.Recommendation}}</p>
+<ul>{{range .Evidence}}{{$o := index $.Observations .ObservationID}}
+<li>{{if $o.ID}}{{$o.DeviceID}} · <code>{{$o.Command}}</code> · {{stamp $o.ObservedAt}} · {{$o.Completeness}}{{else}}Observation unavailable{{end}} · {{.ObservationID}} line {{.Line}}</li>
+{{else}}<li>No source references recorded.</li>{{end}}</ul>
+</article>{{else}}<p>No rule results were recorded. This cannot establish a passing audit.</p>{{end}}
+<h2>Interface records</h2>
+{{range .Report.Devices}}<h3>{{.ID}} · {{.Name}}</h3>
+<p>{{.Trunks.Command}} · {{stamp .Trunks.ObservedAt}} · {{.Trunks.Completeness}} · {{.Trunks.ParserVersion}} {{.Trunks.Reason}}</p>
+<p>{{.NeighborObservation.Command}} · {{stamp .NeighborObservation.ObservedAt}} · {{.NeighborObservation.Completeness}} · {{.NeighborObservation.ParserVersion}} {{.NeighborObservation.Reason}}</p>
+<table><thead><tr><th>Port</th><th>Mode</th><th>Native</th><th>Allowed VLANs</th></tr></thead><tbody>
+{{range .Interfaces}}<tr><td>{{.Name}}</td><td>{{.Mode}}</td><td>{{if .NativeVLAN}}{{.NativeVLAN}}{{else}}Unknown{{end}}</td><td>{{vlans .AllowedVLANs}}</td></tr>
+{{else}}<tr><td colspan="4">No interface rows captured.</td></tr>{{end}}
+</tbody></table>{{end}}
+<p>Observation times indicate detection. They do not establish change time or causation. Original line numbers refer to source observations. Raw command text is not retained.</p>
+<details><summary>Structured report data</summary><pre>{{.Data}}</pre></details>
+</body></html>

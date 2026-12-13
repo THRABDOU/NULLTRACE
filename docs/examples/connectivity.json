@@ -1,0 +1,6 @@
+{
+ "type":"connectivity-failure","segment":"192.0.2.0/29","destination":"192.0.2.5",
+ "start":"2026-12-01T00:00:00Z","source":"synthetic_fixture","vlan":30,
+ "port":{"device":"sw-a","interface":"Gi1/0/1","intended_up":true,
+ "admin":"up","oper":"down","state_at":"2026-12-01T00:00:03Z"}
+}

@@ -1,0 +1,330 @@
+[
+  {
+    "name":"native-mismatch",
+    "description":"Synthetic reciprocal trunk with equal allowed sets and different native VLANs.",
+    "devices":[
+      {"id":"sw-a","name":"SW-A","trunks":{"file":"trunk-a.txt","completeness":"complete"},"neighbors":{"file":"neighbors-a.txt","completeness":"complete"}},
+      {"id":"sw-b","name":"SW-B","trunks":{"file":"trunk-native.txt","completeness":"complete"},"neighbors":{"file":"neighbors-b.txt","completeness":"complete"}}
+    ]
+  },
+  {
+    "name": "matching",
+    "description": "Synthetic two-switch pair with matching allowed sets.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "mismatch",
+    "description": "Synthetic two-switch pair: VLAN 30 is allowed only at SW-A.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-b-mismatch.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "equivalent",
+    "description": "Synthetic equivalent VLAN ranges, order and duplicate representations.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-ranges.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-equivalent.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "incomplete",
+    "description": "Synthetic truncated trunk output must not produce PASS.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-truncated.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "unsupported",
+    "description": "Synthetic unsupported command output must remain unknown.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-unsupported.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "conflict",
+    "description": "Synthetic conflicting port claims must not confirm a link.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-conflict.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "unknown-link",
+    "description": "Synthetic neighbor absent from inventory remains unresolved.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-unknown.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-empty.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "one-sided",
+    "description": "Synthetic missing reciprocal neighbor output.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "",
+          "completeness": "missing"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "missing-neighbors",
+    "description": "Synthetic missing neighbor output at both switches; no links can be manufactured.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "",
+          "completeness": "missing"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "",
+          "completeness": "missing"
+        }
+      }
+    ],
+    "exceptions": []
+  },
+  {
+    "name": "exception",
+    "description": "Synthetic documented intentional VLAN 30 asymmetry.",
+    "devices": [
+      {
+        "id": "sw-a",
+        "name": "SW-A",
+        "trunks": {
+          "file": "trunk-a.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-a.txt",
+          "completeness": "complete"
+        }
+      },
+      {
+        "id": "sw-b",
+        "name": "SW-B",
+        "trunks": {
+          "file": "trunk-b-mismatch.txt",
+          "completeness": "complete"
+        },
+        "neighbors": {
+          "file": "neighbors-b.txt",
+          "completeness": "complete"
+        }
+      }
+    ],
+    "exceptions": [
+      {
+        "rule_id": "VLAN-001",
+        "link_id": "sw-a:GigabitEthernet1/0/1--sw-b:GigabitEthernet1/0/1",
+        "only_a": [
+          30
+        ],
+        "only_b": [],
+        "reason": "Synthetic lab policy intentionally limits SW-B to VLANs 10 and 20."
+      }
+    ]
+  }
+]

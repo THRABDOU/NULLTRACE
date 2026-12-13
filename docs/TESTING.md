@@ -1,0 +1,159 @@
+# Testing through Phase 8 preparation
+
+See [release verification](RELEASE.md) for packaging and scans. Both matrix
+jobs now exercise the host binary from the same staging script. Compare
+generated manifests only for equivalent source, tools and inputs. Keep
+the native Linux run, hosted Windows CI and hardware results separate.
+
+For the Windows amd64 race suite here, use the verified portable Zig 0.17.1
+compiler and Go 1.27.5 on the process PATH after building the web bundle.
+Use a project path without spaces for these test linker arguments. The first
+build may spend several minutes compiling the Windows C runtime.
+
+```powershell
+$env:PATH=(Join-Path $PWD '.tools/zig-x86_64-windows-0.17.1')+';'+$env:PATH
+$env:ZIG_GLOBAL_CACHE_DIR=Join-Path $PWD '.cache/zig-global'
+$env:ZIG_LOCAL_CACHE_DIR=Join-Path $PWD '.cache/zig-local'
+$env:CC='zig cc'
+$env:CGO_ENABLED='1'
+zig dlltool -m i386:x86-64 -d .tools/zig-x86_64-windows-0.17.1/lib/libc/mingw/lib-common/api-ms-win-core-synch-l1-2-0.def -D api-ms-win-core-synch-l1-2-0.dll -l .cache/synch.lib
+go test -race -tags dashboard "-ldflags=-extldflags '$PWD/.cache/synch.lib -Wl,--image-base,0x400000'" -count=1 ./...
+```
+
+The import library supplies the Windows synchronization symbols needed by
+the race runtime. The explicit image base addresses a shadow memory allocation
+failure in this test environment. These flags apply only to test executables.
+Use a separate shell for the ordinary build. See the
+[Go race detector requirements](https://go.dev/doc/articles/race_detector)
+and [vulnerability scanner documentation](https://go.dev/doc/security/vuln/).
+
+See [dashboard verification](DASHBOARD.md) for the production build, browser
+component suite and tagged Go loopback checks. The CI matrix builds the web
+assets on Linux and Windows and exercises the embedded handler on both.
+
+Run `go test -count=1 ./internal/api` for loopback HTTP and request-boundary
+checks. With the dedicated test URL set, run
+`go test -count=1 -v ./internal/storage -run TestAPIIntegration` to exercise
+the full Chi router and PostgreSQL with synthetic data and a cancelable probe
+double. Linux CI also runs the API body fuzzer. See [API.md](API.md) for
+the server contract and [PROGRESS.md](PROGRESS.md) for executed checks.
+
+Phase 5 tests cover deterministic interface and native VLAN outcomes, missing
+evidence, resets, rate units, segment relevance, stale data, destination vantage,
+CLI examples, PostgreSQL isolation and retention. The synthetic cases live under
+`docs/examples`. Run from the repository root with the source tree intact.
+See [incident validation](INCIDENTS.md) for the outstanding isolated lab check.
+
+Phase 2 adds loopback SSH integration tests in `internal/transport`: actual client
+handshake/host-key checks, authentication, prompt framing, pagination, output limits,
+disconnect, timeout, cancellation, unsupported commands and secret suppression.
+Test keys/passwords are generated or explicitly synthetic; no lab target is used.
+`go test ./...` runs these together with inventory, CLI and scope tests. A fresh
+checkout first needs `go mod download`; cached builds can use `GOPROXY=off`.
+See `COLLECTION.md` for command behavior and hardware-validation limitations.
+
+Run from the repository root with Go 1.27.5 on PATH:
+
+```text
+go fmt ./...
+go vet ./...
+go test -count=1 ./...
+go build ./cmd/nulltrace
+```
+
+`go fmt` may modify source; CI instead fails on `gofmt -l` output. A fresh checkout
+downloads the pinned Go modules once. Tests use synthetic data and temporary files,
+isolate user config directories, and need no database or external network target.
+SSH integration tests bind only loopback. No test contacts real equipment, requires
+root/admin privileges or changes host settings.
+
+The CLI tests cover version/help, defaults/example configuration, invalid commands,
+extra arguments, missing/invalid files, exit codes, output failure and suppression
+of synthetic secret values. Configuration tests cover portable path resolution,
+optional versus explicit files, read errors, CRLF, partial/default settings,
+loopback validation, malformed/null/duplicate/unknown fields, trailing input and
+the 64 KiB boundary. `FuzzDecode` checks rejection safety and validation invariants.
+
+Run the built command on Windows as `.\nulltrace.exe version` or on Linux as
+`./nulltrace version`. The expected output is `nulltrace dev`. Check the example
+with `config check config.example.json`; it must exit zero. An unknown command
+must exit 2. This verifies real CLI behavior, not a mocked network result.
+
+On platforms with a supported race detector and C compiler:
+
+```text
+go test -race ./...
+```
+
+Fuzz smoke (PowerShell or Linux):
+
+```text
+go test ./internal/config -run=^$ -fuzz=FuzzDecode -fuzztime=10s -parallel=2
+```
+
+CI repeats tests, native builds and executable smoke checks on Windows/Linux;
+Linux additionally runs race and fuzz checks. No hosted CI pass is claimed until
+the workflow actually runs on a private remote. See `PROGRESS.md` for actual runs.
+
+To check Linux compilation from Windows PowerShell, temporarily set `GOOS=linux`,
+`GOARCH=amd64`, `CGO_ENABLED=0` in that shell and run:
+
+```text
+go build -trimpath -o bin/nulltrace-linux-amd64 ./cmd/nulltrace
+go test -c -o bin/config-linux-amd64.test ./internal/config
+go test -c -o bin/cli-linux-amd64.test ./cmd/nulltrace
+```
+
+Restore previous environment values afterwards (or close that shell). Do not run
+`go test ./...` with Linux targets on a Windows host: it cannot execute ELF tests.
+Cross-compiled binaries are not evidence of Linux runtime or networking behavior.
+
+Phase 1 adds parser/scenario fixtures; future milestones add transport doubles, separate-DB
+integration, HTTP tests and authorized native-Linux lab validation as required by
+the master plan. No later gate is claimed.
+
+## Phase 1 acceptance and parser checks
+
+The table-driven application scenarios exercise the complete fixture -> parser ->
+normalized model -> graph -> compiled rule registry path. They cover all Phase 1
+gate cases: matching/mismatched sets, equivalent ranges/order, incomplete or
+unsupported output, unknown/conflicting links and an intentional exception. Tests
+verify exact VLAN differences, evidence source IDs/line numbers, stable result IDs,
+deterministic JSON, no invented edges, unknown coverage and no warning on a matching
+pair. The exception tests also reject wrong links/rules/directions/sets/reasons.
+
+Parser tests cover LF/CRLF, explicit none/all, duplicate/ranged VLAN normalization,
+unsupported grammar, truncation, counts, pagination, controls, size/row bounds and
+no raw input in safe error reasons. Topology tests cover reciprocal/one-sided links,
+unresolved/ambiguous names, third-party conflicting claims, self-links, missing
+provenance and input ordering. Rule tests check missing/unsorted/invalid values,
+provenance prerequisites, empty versus unknown sets, exact differences and cancellation.
+
+```text
+go test -count=1 ./...
+go test ./internal/adapters/ciscoios -run=^$ -fuzz=FuzzParsers -fuzztime=10s -parallel=2
+go test ./internal/adapters/ciscoios -run=^$ -fuzz=FuzzVLANs -fuzztime=10s -parallel=2
+```
+
+The command-parser fuzzer starts with valid trunk and CDP fixtures as well as malformed
+seeds. Both fuzzers assert normalization and size/rejection invariants without any
+network activity. These are short robustness checks, not hardware or performance
+claims. CI runs them on Linux alongside the existing configuration fuzzer and race check.
+
+CLI smoke checks use the built executable for matching, mismatch, incomplete and
+exception scenarios, including JSON provenance and assessment. A successful report
+returns 0; unknown command/scenario syntax returns 2; output failures return 1.
+Run `audit --offline list` to see all ten scenarios. The demo uses embedded fixtures
+and works independently of the current working directory. No real-device fixtures,
+credentials, database or shell utilities are needed at runtime. Builds require the
+pinned SSH/terminal Go modules, which may be downloaded before offline testing.
+
+## Phase 3
+
+See [history testing](HISTORY.md#integration-tests). The PostgreSQL integration test skips explicitly without NETDOCTOR_TEST_DATABASE_URL; offline unit tests never require a database. CI has a dedicated PostgreSQL service job. Actual local results are recorded in PROGRESS.md.
+
+
+## Phase 4
+
+See [controlled validation](PHASE4_VALIDATION.md) for exact commands, results, regression fixes and pending native Linux/LAN/race checks. Discovery and worker tests use synthetic inputs and owned loopback endpoints only.
+

@@ -1,0 +1,29 @@
+# Optional development database only. NULLTRACE Phase 0 does not connect to it.
+services:
+  postgres:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: netdoctor_dev
+      POSTGRES_USER: netdoctor_dev
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "netdoctor_dev", "-d", "netdoctor_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: "no"
+
+secrets:
+  postgres_password:
+    file: ${NETDOCTOR_POSTGRES_PASSWORD_FILE:?Set a local password file path in .env}
+
+volumes:
+  postgres_data:

@@ -1,5 +1,36 @@
 # Progress
 
+## Windows CI connection guard
+
+Reproduced the reported failure in internal/storage/postgres_test.go on
+Windows amd64 with Go 1.27.5. The original test passed in a clean environment
+and failed with the following commands. The hosted variable is unconfirmed.
+
+```powershell
+$env:PGROOT='synthetic'
+go test -count=1 -run TestConnectionGuard ./internal/storage
+```
+
+Isolated PG-prefixed variables for the two offline guard tests only. Go
+restores the variables after each test. Production and integration guards
+are unchanged. The following passed after the fix in the same environment.
+
+```powershell
+gofmt -w internal/storage/postgres_test.go
+$env:PGSERVICE='unexpected'
+go test -count=1 -v ./internal/storage
+go test -count=1 ./...
+go test -tags dashboard -count=1 ./...
+go vet ./...
+go build ./...
+```
+
+In a fresh shell, `go test -count=1 -shuffle=on ./internal/storage` and
+`go test ./internal/config '-run=^$' -fuzz=FuzzDecode -fuzztime=2s -parallel=2`
+passed. `go test -race ./internal/storage` was blocked by disabled cgo.
+Three database integration tests skipped because the test URL was unset.
+Next, confirm the Windows, Linux and PostgreSQL jobs on GitHub Actions.
+
 ## Numerical typography
 
 Added web/src/Counter.tsx and updated main.tsx, Snapshots.tsx, style.module.css,

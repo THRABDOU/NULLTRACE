@@ -7,26 +7,51 @@ import (
 	"nulltrace/internal/inventory"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
+func clearPGEnv(t *testing.T) {
+	t.Helper()
+	for _, entry := range os.Environ() {
+		key, _, _ := strings.Cut(entry, "=")
+		if strings.HasPrefix(strings.ToUpper(key), "PG") {
+			// Setenv registers restoration. Even an empty value trips the guard.
+			t.Setenv(key, "")
+			if err := os.Unsetenv(key); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
 func TestConnectionGuard(t *testing.T) {
+	clearPGEnv(t)
 	for _, dsn := range []string{"", "postgres://u:p@example.com/db?sslmode=disable", "postgres://u:p@127.0.0.1/db?sslmode=disable&host=example.com", "postgres://u@127.0.0.1/db?sslmode=disable", "postgres://u:p@127.0.0.1/db"} {
 		if _, e := connection(dsn); e == nil {
 			t.Fatal("accepted unsafe configuration")
 		}
 	}
-	if !TestDatabaseURL("postgres://u:p@127.0.0.1/netdoctor_test?sslmode=disable") || TestDatabaseURL("postgres://u:p@127.0.0.1/netdoctor_dev?sslmode=disable") {
-		t.Fatal("test database guard")
+	if !TestDatabaseURL("postgres://u:p@127.0.0.1/netdoctor_test?sslmode=disable") {
+		t.Fatal("rejected dedicated test database")
+	}
+	if TestDatabaseURL("postgres://u:p@127.0.0.1/netdoctor_dev?sslmode=disable") {
+		t.Fatal("accepted development database")
 	}
 }
 
 func TestAmbientPGRejected(t *testing.T) {
-	t.Setenv("PGSERVICE", "unexpected")
-	if _, e := connection("postgres://u:p@127.0.0.1/db?sslmode=disable"); e == nil {
-		t.Fatal("ambient service accepted")
+	clearPGEnv(t)
+	for _, key := range []string{"PGSERVICE", "PGROOT"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv(key, "unexpected")
+			if _, e := connection("postgres://u:p@127.0.0.1/db?sslmode=disable"); e == nil {
+				t.Fatalf("accepted ambient %s", key)
+			}
+		})
 	}
 }
+
 func TestPostgresIntegration(t *testing.T) {
 	dsn := os.Getenv("NETDOCTOR_TEST_DATABASE_URL")
 	if dsn == "" {

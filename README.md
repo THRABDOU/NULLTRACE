@@ -3,29 +3,97 @@
 **Network Diagnostic Engine** · *Trace the unseen.*
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-168ee5)](LICENSE)
+[![Windows and Ubuntu CI](https://github.com/THRABDOU/NULLTRACE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/THRABDOU/NULLTRACE/actions/workflows/ci.yml)
 
-NULLTRACE is an experimental, local tool for investigating switch links and
-VLAN trunk discrepancies. It connects each finding to the devices, interfaces
-and observations behind it. Use the CLI to run an offline case, or open the
-dashboard to inspect a topology, compare captures and export a report.
+NULLTRACE is a cross-platform network diagnostic engine for **Windows and Linux**.
+It compares what switches report at both ends of a link and shows which
+interfaces, VLANs and command records support each finding. Explore a synthetic
+network in the dashboard, run a repeatable audit from the CLI, or compare
+saved captures in a local PostgreSQL database.
+
+**Experimental** · CI targets Windows and Ubuntu on x86-64. Offline cases
+use synthetic evidence. Physical switch models, firmware and live LAN
+discovery remain unverified.
+
+[Install](#install-from-source) · [Try the dashboard](#try-the-dashboard) · [Run a CLI audit](#run-a-cli-audit) · [Connect to stored data](#connect-to-stored-data)
 
 ![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
 
 [Phone layout](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
 
-## Run a case without network equipment
+## Install from source
 
-Use Git and Go 1.27.5. From the repository root, download and verify the pinned
-modules once. The offline cases then run locally without credentials or a database.
+Choose what you want to run. Both demos work without a switch, database or API token.
+
+| Goal | Tools to install |
+| --- | --- |
+| Explore the dashboard demo | [Node.js](https://nodejs.org/en/download) 24.12.0 with npm 11.6.2 (tested versions) |
+| Run offline CLI audits | [Go](https://go.dev/dl/) 1.27.5 |
+| Serve the dashboard with saved history | Both toolchains and local [PostgreSQL 17](docs/SETUP_DATABASE.md) |
+
+Install [Git](https://git-scm.com/downloads), then open PowerShell on Windows
+or a terminal on Linux. Run all examples from the cloned directory.
+
+```sh
+git clone https://github.com/THRABDOU/NULLTRACE.git
+cd NULLTRACE
+```
+
+The first installation downloads dependencies. On Windows, use `npm.cmd`
+in place of `npm` if PowerShell blocks the npm script.
+
+## Try the dashboard
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+npm --prefix web run demo
+```
+
+If the browser does not open, append `/?demo=1` to the local address Vite
+prints, for example `http://127.0.0.1:4173/?demo=1`. Leave the terminal open.
+
+1. In **Arcade Lab**, select **Start guided tour** to explore the topology.
+2. Open **Findings → Allowed VLAN mismatch → Jump to evidence**. Compare the
+   VLANs on DIST-01 Gi0/2 and SW-01 Gi0/1. Line numbers count from the start
+   of each command's output, including headers and blank rows.
+3. In **Snapshots**, compare the two DIST-01 captures. Use **Export report**
+   to preview the findings and download HTML for offline review.
+4. Choose **Browse labs → Missing VLAN** to inspect the two-switch case
+   used in the CLI example below.
+
+Stop the preview with Ctrl+C. To return later, run `npm --prefix web run demo` again.
+
+## Run a CLI audit
+
+Download and verify the pinned modules, then build a native executable.
 
 ```sh
 go mod download
 go mod verify
-go run ./cmd/nulltrace audit --offline list
-go run ./cmd/nulltrace audit --offline mismatch
-go run ./cmd/nulltrace audit --offline incomplete --json
 ```
 
+**Windows · PowerShell**
+
+```powershell
+go build -trimpath -o bin/nulltrace.exe ./cmd/nulltrace
+.\bin\nulltrace.exe version
+.\bin\nulltrace.exe audit --offline list
+.\bin\nulltrace.exe audit --offline mismatch
+.\bin\nulltrace.exe audit --offline incomplete --json
+```
+
+**Linux · terminal**
+
+```sh
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+./bin/nulltrace version
+./bin/nulltrace audit --offline list
+./bin/nulltrace audit --offline mismatch
+./bin/nulltrace audit --offline incomplete --json
+```
+
+Expect **FAIL** for `mismatch` and **UNKNOWN** for `incomplete`.
 In `mismatch`, SW-A allows VLANs 10, 20 and 30. SW-B allows 10 and 20.
 The paired trunk observations establish a difference on VLAN 30. They cannot
 tell you which configuration was intended, or whether a user lost connectivity.
@@ -41,39 +109,30 @@ The audit uses `PASS`, `FAIL`, `UNKNOWN` and `EXCEPTED`. A successful evaluation
 can return exit code 0 with a failing finding. For automation, inspect
 `assessment`, `complete` and the individual outcomes. See the [rule catalog](docs/RULE_CATALOG.md).
 
-## Explore the dashboard
+## Connect to stored data
 
-The tested build uses Node.js 24.12.0 and npm 11.6.2. On Windows use `npm.cmd`
-if PowerShell blocks the npm shim.
+**Connect** authenticates the dashboard to your own NULLTRACE backend.
+It does not log in to a switch. The API token is generated locally.
 
-```sh
-npm --prefix web ci
-npm --prefix web run build
-npm --prefix web run demo
-```
+1. Complete the dashboard build and Go module setup above. Rebuild with the
+   dashboard embedded. The resulting binary runs without Node.js.
 
-Open the loopback URL printed by Vite with `/?demo=1` if the browser does
-not open automatically. Select **Start guided tour** in Arcade Lab or
-**Browse labs** for eleven CLI-backed scenarios and an empty inventory.
-In **Findings**, open **Allowed VLAN mismatch** and select **Jump to evidence**.
-In **Snapshots**, compare the two DIST-01 captures. Demo data is synthetic.
-Stop the preview with Ctrl+C.
+   | Platform | Build command |
+   | --- | --- |
+   | Windows | `go build -tags dashboard -trimpath -o bin/nulltrace.exe ./cmd/nulltrace` |
+   | Linux | `go build -tags dashboard -trimpath -o bin/nulltrace ./cmd/nulltrace` |
 
-## Build and operate
+2. [Set up PostgreSQL](docs/SETUP_DATABASE.md), then follow the [role and migration guide](docs/HISTORY.md).
+   Run `history migrate` with the migration role and switch to the application role.
+3. Follow [authenticated startup](docs/API.md#start-locally) to set
+   `NULLTRACE_API_TOKEN` and run `serve --listen 127.0.0.1:8080` with the
+   embedded binary. Open `http://127.0.0.1:8080/` and use **Connect** with
+   that token. Keep credentials out of URLs and shell history.
 
-| Target | CLI build after downloading modules | Run |
-| --- | --- | --- |
-| Windows amd64 | `go build -trimpath -o bin/nulltrace.exe ./cmd/nulltrace` | `.\bin\nulltrace.exe version` |
-| Linux amd64 | `go build -trimpath -o bin/nulltrace ./cmd/nulltrace` | `./bin/nulltrace version` |
+See the [dashboard guide](docs/DASHBOARD.md) for connected workflows and
+[release checks](docs/RELEASE.md) for platform validation.
 
-For an embedded dashboard, build the web assets first, then add
-`-tags dashboard` after `go build`. The compiled executable needs no Node runtime.
-Windows amd64 has local native coverage. Linux amd64 is a cross-build target
-pending native release verification. See [release checks](docs/RELEASE.md).
-
-- **History and API** use local PostgreSQL 17. Follow [database setup](docs/SETUP_DATABASE.md),
-  [migrations and roles](docs/HISTORY.md), then [authenticated startup](docs/API.md).
-  The Vite demo is independent of stored history.
+## More CLI examples
 - **Incident analysis** accepts recorded measurements. Try
   `go run ./cmd/nulltrace investigate --offline mismatch --input docs/examples/connectivity.json`.
   [Incident inputs](docs/INCIDENTS.md) explain timing and evidence limits.

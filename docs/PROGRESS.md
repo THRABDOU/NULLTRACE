@@ -1,5 +1,35 @@
 # Progress
 
+## Public source documentation
+
+Updated README.md with installation paths, CLI examples, a guided dashboard
+case and the distinction between the demo and authenticated local history.
+[GitHub Actions run 2](https://github.com/THRABDOU/NULLTRACE/actions/runs/49114397784)
+passed on commit 6199ef6 for Windows, Ubuntu and PostgreSQL.
+
+Windows amd64 checks in the GitHub checkout with the local Go and npm caches:
+
+```powershell
+go mod verify
+go build -trimpath -o bin/nulltrace.exe ./cmd/nulltrace
+.\bin\nulltrace.exe version
+.\bin\nulltrace.exe audit --offline list
+.\bin\nulltrace.exe audit --offline mismatch
+.\bin\nulltrace.exe audit --offline incomplete --json
+npm.cmd --prefix web ci --offline --cache ../../npm --no-audit --no-fund
+npm.cmd --prefix web run build
+go build -tags dashboard -trimpath -o bin/nulltrace.exe ./cmd/nulltrace
+npm.cmd --prefix web run test:ci
+go vet ./...
+go test -tags dashboard ./...
+gitleaks git --redact=100 --no-banner --log-opts="--all" .
+```
+
+Passed with eleven synthetic cases, expected FAIL and UNKNOWN outcomes,
+16 frontend tests, existing Lucide build warnings and no detected leaks in
+the two prior commits. No new hardware tests or release tag. Next, check CI
+on the documentation commit. Field validation and name review remain open.
+
 ## Windows CI connection guard
 
 Reproduced the reported failure in internal/storage/postgres_test.go on

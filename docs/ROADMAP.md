@@ -23,7 +23,8 @@ firmware remain [unverified](SUPPORTED_DEVICES.md).
 
 ### 1. Installation, startup and recovery
 
-**Next priority.** Provide a documented entry point for each supported
+**In progress.** The [source launcher](LAUNCHER.md) has passed Linux lifecycle
+checks. Native Windows validation remains open. Provide a documented entry point for each supported
 platform. Detect missing prerequisites, occupied ports and incompatible
 database versions before touching existing data. Let the operator try
 the demo without setting up PostgreSQL.

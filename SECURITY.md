@@ -18,8 +18,9 @@ terminal output and sensitive logs. Do not test on third-party systems.
 ## Operator boundaries
 
 - The API binds to numeric loopback. Do not proxy it to a network. The bearer
-  token grants access across the local database. Generate a fresh token for
-  each session. Keep tokens and database URLs out of command arguments,
+  token grants access across the local database. The desktop launcher generates its own credentials. Protect the temporary
+  launch file and choose Disconnect then Sign out before sharing a browser. For manual API
+  use, generate a fresh token for each session. Keep tokens and database URLs out of command arguments,
   logs and screenshots. Site IDs do not segregate users.
 - Keep live actions explicitly scoped and authorized. Use read-only accounts,
   independently verified host keys and the documented command allowlist.

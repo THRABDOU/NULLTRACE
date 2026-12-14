@@ -24,6 +24,7 @@ import "@fontsource/oxanium/latin-600.css";
 import { Counter } from "./Counter";
 import {
   client,
+  SessionExpired,
   readable,
   active,
   date,
@@ -64,8 +65,55 @@ const brand = (
     </span>
   </div>
 );
-function App() {
-  const [token, connect] = useState("");
+const sessionKey = "nulltrace.browser";
+const resumeKey = "nulltrace.reconnect";
+function tabSession(value?: string, key = sessionKey) {
+  try {
+    if (value === "") sessionStorage.removeItem(key);
+    else if (value) sessionStorage.setItem(key, value);
+    return sessionStorage.getItem(key) || "";
+  } catch {
+    return "";
+  } // Private browsing can disable storage.
+}
+
+async function startDashboard() {
+  let session = "";
+  let message = "";
+  if (location.pathname === "/launch") {
+    const code = location.hash.slice(1);
+    history.replaceState(null, "", demo ? "/?demo=1" : "/");
+    if (!demo) {
+      try {
+        if (!/^[a-f0-9]{64}$/.test(code)) throw Error();
+        const result = await client(code).json<{ session: string }>(
+          "session",
+          undefined,
+          {},
+        );
+        session = result.session;
+        tabSession("", resumeKey);
+        tabSession(session);
+      } catch {
+        message =
+          "This sign-in link expired or was already used. Relaunch NULLTRACE to sign in again.";
+      }
+    }
+  } else if (!demo) session = tabSession();
+  createRoot(document.getElementById("root")!).render(
+    <App initial={session} message={message} />,
+  );
+}
+
+function App({ initial, message }: { initial: string; message: string }) {
+  const [token, connect] = useState(initial);
+  const [paused, pause] = useState(() =>
+    demo || initial || message ? "" : tabSession(undefined, resumeKey),
+  );
+  const [automatic, setAutomatic] = useState(Boolean(initial || paused));
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(message);
+
   const api = useMemo(() => client(token), [token]);
   const [sites, set] = useState<Site[]>(),
     [site, choose] = useState("");
@@ -88,10 +136,89 @@ function App() {
         }
       })
       .catch((e) => {
-        if (!c.signal.aborted) fail(explain(e));
+        if (!c.signal.aborted) {
+          if (automatic && e instanceof SessionExpired) {
+            tabSession("");
+            connect("");
+            fail(
+              "Your local session ended. Relaunch NULLTRACE to sign in again.",
+            );
+          } else fail(explain(e));
+        }
       });
     return () => c.abort();
-  }, [api, version]);
+  }, [api, version, automatic]);
+
+  async function disconnect() {
+    if (busy) return;
+    setBusy(true);
+    let grant = "";
+    try {
+      if (automatic) {
+        const result = await api.json<{ reconnect: string }>(
+          "session/disconnect",
+          undefined,
+          {},
+        );
+        grant = result.reconnect;
+        tabSession(grant, resumeKey);
+      } else if (sites) grant = token; // Manual credentials stay in memory only.
+    } catch {
+      setNotice("Connection lost. Relaunch NULLTRACE to sign in again.");
+    } finally {
+      tabSession("");
+      pause(grant);
+      connect("");
+      set(undefined);
+      choose("");
+      go("Overview");
+      add(false);
+      fail("");
+      setBusy(false);
+    }
+  }
+
+  async function reconnect() {
+    if (busy) return;
+    setBusy(true);
+    fail("");
+    try {
+      if (automatic) {
+        const result = await client(paused).json<{ session: string }>(
+          "session",
+          undefined,
+          {},
+        );
+        tabSession("", resumeKey);
+        tabSession(result.session);
+        connect(result.session);
+      } else connect(paused);
+      pause("");
+    } catch (e) {
+      if (e instanceof SessionExpired) {
+        tabSession("", resumeKey);
+        pause("");
+        fail("This session ended. Relaunch NULLTRACE to sign in again.");
+      } else
+        fail(
+          "Could not reach NULLTRACE. Check that it is running and try again.",
+        );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    if (busy) return;
+    setBusy(true);
+    tabSession("", resumeKey);
+    if (automatic)
+      await client(paused)
+        .json("session/end", undefined, {})
+        .catch(() => {});
+    location.replace("/");
+  }
+
   if (!token && !demo)
     return (
       <main className={s.login}>
@@ -101,26 +228,54 @@ function App() {
           <h1>
             Local dashboard<span>_</span>
           </h1>
-          <p>
-            Connect to the local NULLTRACE API. Your token stays in memory until
-            you disconnect or reload.
-          </p>
-          <Submit
-            label="Connect"
-            action={async (data) => connect(String(data.get("token")))}
-          >
-            <label>
-              API token
-              <input
-                type="password"
-                name="token"
-                autoComplete="off"
-                required
-                pattern="[a-fA-F0-9]{64}"
-                title="64 hexadecimal characters"
-              />
-            </label>
-          </Submit>
+          {(error || notice) && <p role="alert">{error || notice}</p>}
+          {paused ? (
+            <>
+              <p>
+                Disconnected. Connect to return to your saved sites and reports.
+              </p>
+              <div className={s.reconnect}>
+                <button
+                  type="button"
+                  className={s.primary}
+                  onClick={reconnect}
+                  disabled={busy}
+                >
+                  Connect
+                </button>
+                <button type="button" onClick={signOut} disabled={busy}>
+                  Sign out
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Start NULLTRACE on this computer to open a signed-in dashboard.
+                For a manual connection, enter your API token below.
+              </p>
+              <Submit
+                label="Connect"
+                action={async (data) => {
+                  setAutomatic(false);
+                  setNotice("");
+                  connect(String(data.get("token")));
+                }}
+              >
+                <label>
+                  API token
+                  <input
+                    type="password"
+                    name="token"
+                    autoComplete="off"
+                    required
+                    pattern="[a-fA-F0-9]{64}"
+                    title="64 hexadecimal characters"
+                  />
+                </label>
+              </Submit>
+            </>
+          )}
           <a href="?demo=1">Explore synthetic demo →</a>
         </section>
       </main>
@@ -151,7 +306,7 @@ function App() {
             onClick={(e) => {
               if (!demo) {
                 e.preventDefault();
-                location.replace("/");
+                void disconnect();
               }
             }}
           >
@@ -625,4 +780,4 @@ function Workspace({
     </SampleContext.Provider>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+void startDashboard();

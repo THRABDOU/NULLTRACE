@@ -28,7 +28,7 @@ const usage = `NULLTRACE — Network Diagnostic Engine
 Trace the unseen.
 Experimental local network diagnostics
 Usage:
-  nulltrace serve [--listen 127.0.0.1:8080] [--live-site <UUID> --approval <hash> [--user <name> --known-hosts <file>]]
+  nulltrace serve [--open] [--listen 127.0.0.1:8080] [--live-site <UUID> --approval <hash> [--user <name> --known-hosts <file>]]
   nulltrace investigate --offline <scenario> --input <case.json>
   nulltrace investigate --site <UUID> --input <case.json>
   nulltrace investigate --site <UUID> --show <incident-UUID>

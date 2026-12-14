@@ -1,5 +1,55 @@
 # Progress
 
+## 2026-12-14 Milestone 1 · Desktop launcher in progress
+
+Added `nulltrace.sh`, `nulltrace.ps1`, `scripts/launcher.mjs` and
+`scripts/launcher.test.mjs`. Updated `cmd/nulltrace/serve.go` for supervised
+shutdown, the CI workflow for launcher checks, README and the API, launcher,
+roadmap and decisions guides. See [desktop setup](LAUNCHER.md).
+
+On Kali x86-64, exported the working source without developer tools,
+dependencies or build output. Used populated dependency caches, Node 26.15.0,
+npm 12.2.3 and Go 1.27.5. Local disposable harnesses used ports 28945–28947
+and a test opener that passed the private file to headless Chromium.
+
+```sh
+source .tools/env.sh
+gofmt -l cmd/nulltrace/serve.go
+go test ./...
+go vet ./...
+go test -race -tags dashboard ./...
+go vet -tags dashboard ./...
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/m1test/windows.exe ./cmd/nulltrace
+node --test scripts/launcher.test.mjs
+npm --prefix web run format:check
+npm --prefix web run test:ci
+git diff --check
+```
+
+These passed, including four launcher checks and 16 web tests. The local
+harness commands below depend on ignored machine-specific fixtures.
+
+```sh
+bash .cache/m1demo.sh
+bash .cache/m1life.sh
+(source .tools/pg-env.sh && export NULLTRACE_PG_BIN="$PGBIN" && unset PGBIN && bash .cache/m1life19.sh)
+```
+
+The demo rendered the VLAN mismatch with PostgreSQL discovery disabled.
+The first browser assertion targeted a hidden select option and was corrected
+to check the visible finding. On PostgreSQL 18.7 and 19.0, ran
+`./nulltrace.sh start` twice, tested sign-in and reconnect, ran
+`./nulltrace.sh restart` before and after forcibly interrupting the disposable
+supervisor, then ran `stop`, `update`, `stop`, `uninstall`, `start` and `stop`.
+A synthetic site persisted throughout. Update reused the current schema.
+Explicitly selecting 19 tools for the 18 store failed safely. An occupied
+8080 blocked startup without disturbing the existing service.
+
+Next verify the PowerShell wrapper, private storage permissions, browser
+handoff and full lifecycle on native Windows. PowerShell was unavailable
+here. Cross-compilation passed. A real older-release upgrade, fresh network
+downloads and interactive desktop browser handling remain unverified.
+
 ## 2026-12-14 Documentation and validation update
 
 Added the roadmap, documented installation and saved history, corrected
@@ -17,6 +67,349 @@ Reviewed the destination with `git remote get-url --push origin` and
 `git ls-remote --symref origin HEAD`. Checked Markdown references, staged
 paths, whitespace and secrets. Next milestone is a clean-machine install
 and recovery rehearsal on Windows and Linux.
+
+## 2026-12-14 One-click reconnect
+
+Updated internal/api/{api,launch,launch_test}.go, web/src/main.tsx,
+web/src/style.module.css and web/connected.mjs. Documented Disconnect
+and Sign out in README.md, SECURITY.md and docs/{API,DASHBOARD,TESTING,
+DECISIONS}.md. The API now rotates an automatic session on disconnect
+and rejects reuse of both the previous bearer and the reconnect grant.
+Manual sign-in supports reconnect in memory. No schema changes.
+
+```bash
+source .tools/env.sh
+npm --prefix web run build
+go build -tags dashboard -trimpath -o bin/nulltrace-dashboard ./cmd/nulltrace
+go test -race -tags dashboard -count=1 ./internal/api
+(source .tools/pg-env.sh && bash .cache/timeline.sh)
+npm --prefix web run format:check
+npm --prefix web run test:ci
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers" npm --prefix web run test:browser
+go vet -tags dashboard ./...
+go test -tags dashboard ./...
+git diff --check
+```
+
+The API race tests and four disposable PostgreSQL 19 integrations passed.
+Headless Chromium verified two reconnect cycles, refresh while disconnected,
+Sign out, manual reconnect and the synthetic demo. No test sites remained.
+The rebuilt binary needs a desktop restart to replace the running process.
+
+## 2026-12-14 Automatic desktop sign-in
+
+Updated cmd/nulltrace (main, serve and launch), internal/api (api and
+launch), web build-tag files, web/src/main.tsx and model.ts. The tagged
+server opens the desktop dashboard automatically without a configured
+operator token. Explicit --open also works with a supplied token. A launch
+file carries a random code that expires after one minute and can be used
+once. Separate browser credentials survive tab reload and are revoked on
+Disconnect. Manual API clients and synthetic demo mode remain available.
+See README.md, SECURITY.md, docs/API.md, docs/DASHBOARD.md, docs/TESTING.md
+and docs/DECISIONS.md. Updated the ignored Kali launcher and local guide.
+
+Added internal/api/launch_test.go and extended internal/storage/dashboard_test.go
+and web/connected.mjs. The first browser test needed an explicit Playwright
+context for the second tab. Corrected the harness and reran successfully.
+Commands from the project root with local disposable helpers:
+
+```bash
+source .tools/env.sh
+npm --prefix web run build
+go build -tags dashboard -trimpath -o bin/nulltrace-dashboard ./cmd/nulltrace
+go vet ./...
+go vet -tags dashboard ./...
+go test -count=1 ./...
+go test -race -tags dashboard -count=1 ./...
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -tags dashboard -o .cache/auto-test/windows.exe ./cmd/nulltrace
+npm --prefix web run format:check
+npm --prefix web run test:ci
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers" npm --prefix web run test:browser
+node scripts/labs.mjs --check
+(source .tools/pg-env.sh && bash .cache/auto-test/run.sh)
+(source .tools/pg-env.sh && bash .cache/timeline.sh)
+bash .cache/auto-test/launcher.sh
+git diff --check
+```
+
+Go checks, 16 Vitest tests, 11 labs, demo browser and all four PostgreSQL
+integration tests passed. Verified a start and restart with a disposable
+cluster and a test desktop opener that passed the actual private HTML file
+to headless Chromium. Confirmed token-free sign-in, refresh, replay rejection,
+independent tab, demo, logout and file removal. No live devices. Windows was
+cross-compiled only. Native desktop file associations remain unverified.
+The existing workstation process was left running pending a desktop restart.
+
+## 2026-12-14 Connected synthetic workflow and README
+
+Revised README.md for fresh installations, local Kali operation, evidence
+interpretation, examples, backup limits and troubleshooting. Updated
+CONTRIBUTING.md and docs/TESTING.md. Checked local README paths and anchors.
+Ran the exact Bash site, capture and export example on a fresh local
+PostgreSQL 19 development database with the restricted role and verified
+VLAN-001 in the HTML. The example uses a subshell and prevents overwrites.
+
+Added internal/storage/dashboard_test.go and web/connected.mjs. The opt-in
+test uses a disposable database, no live access, a random token on stdin,
+and matching observations shifted back an hour in memory. No changes to
+production code, migrations or original synthetic fixtures. The initial
+browser selectors assumed the demo title and a plain device label. Updated
+the test to use the connected finding summary and actual device option.
+
+Commands from the repository root on Kali x86-64 with the local toolchain:
+
+```bash
+source .tools/env.sh
+gofmt -l internal/storage/dashboard_test.go
+go vet ./...
+go vet -tags dashboard ./...
+go test -count=1 ./...
+go test -count=1 -tags dashboard ./...
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+node scripts/labs.mjs --check
+go build -trimpath -tags dashboard -o bin/nulltrace-dashboard ./cmd/nulltrace
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+npm --prefix web run test:browser
+(source .tools/pg-env.sh && bash .cache/readme-check.sh)
+(source .tools/pg-env.sh && SHOTS=1 bash .cache/timeline.sh)
+node .cache/print-check.mjs .cache/connected-*/*.html
+git diff --check
+```
+
+The ignored timeline helper created an isolated PostgreSQL 19.0 cluster
+and set NETDOCTOR_TEST_DATABASE_URL, NULLTRACE_BROWSER_TEST=1 and the local
+browser path for `go test -race -tags dashboard -count=1 -v ./internal/storage`.
+All four integration tests passed. Zero sites remained after cleanup.
+SW-B lost VLAN 30 in the comparison. The saved connectivity and slow cases
+returned IF-001 and IF-002 respectively, with five new ingress errors,
+two drops and 60% average utilization over ten seconds in the slow case.
+The stored re-audit reproduced FAIL and left four snapshots. Both downloaded
+HTML files opened offline and printed to PDF. Original JSON preserved the
+source job and synthetic assessment.
+
+Go suites, vet, formatting, 16 Vitest tests, 11 lab cases, browser checks
+and the tagged build passed. Two known Lucide directive warnings remain.
+The persistent services were restarted separately with the rebuilt binary.
+No live equipment, Windows or Compose verification. Next candidate is
+repeating this connected test under Windows or hosted CI.
+
+## 2026-12-14 Persistent Kali development database
+
+Verified Go 1.27.5 against go.dev and the 12 go.mod entries against
+proxy.golang.org. Installed checksum-verified Node 26.15.0 LTS and npm
+12.2.3 locally. Updated pgerrcode and puddle in go.mod/go.sum, Vite,
+Prettier and React types in web/package.json and its lockfile. Updated
+THIRD_PARTY_NOTICES.md, README.md, docs/HISTORY.md and docs/SETUP_DATABASE.md.
+No application logic or schema changes. Local tools, helpers, logs, credentials,
+cluster and backup are ignored and specific to this workspace.
+
+Commands from this workspace (IPv4 helpers forwarded HTTPS downloads to
+the official Go proxy, checksum and vulnerability services after network
+errors, preserving module verification):
+
+```bash
+source .tools/env.sh
+python3 .cache/goipv4.py go get github.com/jackc/puddle/v2@v2.2.4 github.com/jackc/pgerrcode@v0.0.0-20250907135507-afb5586c32a6
+go mod verify
+npm --prefix web install --prefer-offline --save-dev --save-exact --no-fund --no-audit vite@8.4.3 prettier@3.10.3
+npm --prefix web install -D -E @types/react@19.3.4 --prefer-offline --no-fund --no-audit --fetch-retries=1
+npm --prefix web ci --offline --no-fund --no-audit
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+npm --prefix web audit
+npm --prefix web outdated --fetch-retries=1
+go vet ./...
+go vet -tags dashboard ./...
+GOPROXY=off go test -count=1 ./...
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node scripts/labs.mjs --check
+go build -trimpath -tags dashboard -o bin/nulltrace-dashboard ./cmd/nulltrace
+go test -race -count=1 -tags dashboard ./...
+python3 .cache/vuln4.py
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers" npm --prefix web run test:browser
+(source .tools/pg-env.sh && bash .cache/pgcheck.sh)
+```
+
+All 13 tested Go packages, 16 dashboard tests, 11 labs, browser and three
+PostgreSQL integration tests passed. npm outdated returned no direct updates.
+npm audit and govulncheck 1.11.0 found no vulnerabilities. Two known Lucide
+directive warnings remain. No Windows, Compose or live network testing.
+
+Verified PGDG sid metadata signature and SHA-256 for PostgreSQL 19.0 server,
+client and libpq. Extracted locally with dpkg-deb. Ran .tools/dev init once,
+then .tools/dev start. The launcher uses a private cluster on loopback port
+55439 and dashboard port 8080. Migration role login disabled after schema
+version 4. Runtime credentials and rotating token are mode 0600. No autostart.
+The first CLI import rejected an ambient PGBIN variable. Unset it for CLI
+commands and retained the guard. Imported a synthetic site, recorded matching
+and mismatch and compared snapshot list JSON with cmp after service restarts.
+
+```bash
+d="$PWD/data/local19"
+source .tools/pg-env.sh
+"$PGBIN/pg_dump" -h "$d" -p 55439 -Fc -f backups/initial19.dump nulltrace_dev
+"$PGBIN/createdb" -h "$d" -p 55439 -O migrator restore_check
+"$PGBIN/pg_restore" -h "$d" -p 55439 --exit-on-error -d restore_check backups/initial19.dump
+```
+
+Verified one site, two jobs and four snapshots in restore_check, then removed
+that temporary DB. The first interrupted session required crash recovery.
+Changed the local stop command to work across process namespaces. Verified
+.tools/dev stop, .tools/dev start and .tools/dev status, a clean shutdown,
+identical snapshots, token rotation and authenticated browser access.
+The initial dump is a point-in-time copy. No scheduled backups configured.
+Next check is a synthetic comparison with distinct observation times.
+
+## 2026-12-14 PostgreSQL validation on Kali x86_64
+
+Used isolated, unprivileged loopback clusters with SCRAM, separate
+nulltrace_test and nulltrace_dev databases, and distinct migration and
+application roles. PostgreSQL 18.7 was installed. For the 17.12 baseline,
+the trixie build required unavailable ICU and XML libraries. Verified the
+PGDG sid InRelease signature with gpgv, checked the package index and deb
+SHA-256 hashes, then extracted 17.12-1.pgdg+3 locally using dpkg-deb -x.
+No system packages or existing clusters changed.
+
+Commands from the repository root with local, ignored validation helpers
+(.cache/pgcheck.sh and .cache/connected.mjs, not part of a fresh checkout):
+
+```bash
+PGBIN="$PWD/.tools/pg17sid/usr/lib/postgresql/17/bin" bash .cache/pgcheck.sh > .cache/pg17.log 2>&1
+bash .cache/pgcheck.sh > .cache/pg18-final.log 2>&1
+# Inside each isolated run with the dedicated test URL set
+CGO_ENABLED=1 go test -race -count=1 -v ./internal/storage
+# After both runs
+for log in .cache/pg17.log .cache/pg18-final.log; do
+  d=$(grep '^\.cache' "$log")
+  cmp "$d/incident.json" "$d/read.json"
+done
+git diff --check
+```
+
+Both versions passed TestAPIIntegration, TestExecutionIntegration and
+TestPostgresIntegration without skips, including cancellation, recovery,
+site isolation and derived audits. Two migration runs per development DB
+left version 4 clean. The restricted application role imported a synthetic
+site and recorded matching and mismatch. Four snapshots persisted through
+restart. The CLI showed VLAN 30 removed in the specified comparison order.
+HTML and JSON report exports succeeded. Saved incident readback matched
+byte for byte. The embedded dashboard passed health, login, catalog and
+snapshot checks in headless Chromium. Initial browser assertions missed
+the heading cursor and expected a visible native option. Updated the local
+harness to select sw-b and verify the equal-time comparison guard.
+
+Corrected incident grants in docs/SETUP_DATABASE.md, schema and fixture
+timing in docs/HISTORY.md and the scenario count in docs/TESTING.md.
+No application changes. Stopped and removed the temporary clusters.
+Next optional check is a connected dashboard comparison using synthetic
+captures with distinct observation times. Compose and live targets untested.
+
+## 2026-12-14 Kali container validation
+
+Network access restored for dependency downloads. Verified GitHub HEAD with
+`git ls-remote https://github.com/THRABDOU/NULLTRACE.git HEAD`. Cloned into
+a temporary directory, verified 61fa385656d0f4ef47fa603a00b1cd29435f6936
+and compared the extracted tree before moving the clone's Git metadata
+into it. Only the progress log differed among tracked files. Local HANDOFF.md
+remains untracked. No application or dependency manifest edits.
+
+Ran `bash nulltrace-check.sh` from Documents. The script and ignored
+`.cache/validation.uK8IFy` trace contain the command sequence. Used
+project-local Go 1.27.5 and Node 24.12.0 with npm 11.6.2, verified both
+archives against upstream checksums. Reproduce from the repository root
+after `source .tools/env.sh` with the following commands.
+
+```bash
+go mod download
+go mod verify
+git ls-files -z '*.go' | xargs -0 -r gofmt -l
+go vet ./...
+GOPROXY=off go test -count=1 ./...
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+./bin/nulltrace version
+./bin/nulltrace config check config.example.json
+./bin/nulltrace audit --offline list
+for s in matching mismatch incomplete exception; do
+  ./bin/nulltrace audit --offline "$s" --json > ".cache/$s.json"
+done
+./bin/nulltrace investigate --offline mismatch --input docs/examples/connectivity.json
+./bin/nulltrace investigate --offline matching --input docs/examples/slow.json
+npm --prefix web ci --no-audit --no-fund
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+node scripts/labs.mjs --check
+go vet -tags dashboard ./...
+go test -tags dashboard -count=1 ./...
+go build -tags dashboard -trimpath -o bin/nulltrace-dashboard ./cmd/nulltrace
+./bin/nulltrace-dashboard version
+CGO_ENABLED=1 go test -race -tags dashboard ./...
+unset NETDOCTOR_TEST_DATABASE_URL
+go test -v -count=1 ./internal/storage -run 'Integration'
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=120000 node web/node_modules/playwright-core/cli.js install --only-shell chromium
+SHOTS=1 npm --prefix web run test:browser
+```
+
+Go formatting, vet, untagged, dashboard and race suites passed across 13
+tested packages. Both binaries reported nulltrace dev. Four CLI assessments
+matched PASS, FAIL (VLAN 30 only on A), UNKNOWN (incomplete) and EXCEPTED.
+Both synthetic investigations completed. Verified 11 labs and 12 captures.
+All 16 Vitest tests passed. Formatting and production build passed with two
+known Lucide directive warnings. Browser checks passed with Playwright's
+Ubuntu fallback headless Chromium 160 on Kali. Reviewed desktop and phone
+overviews among 13 screenshots. The phone page was 15 px shorter than the
+reference with the same main sections visible.
+
+All six fuzz checks passed. Browser checks ran separately from the script.
+
+```bash
+go test ./internal/config '-run=^$' '-fuzz=^FuzzDecode$' -fuzztime=10s -parallel=2
+go test ./internal/adapters/ciscoios '-run=^$' '-fuzz=^FuzzParsers$' -fuzztime=10s -parallel=2
+go test ./internal/adapters/ciscoios '-run=^$' '-fuzz=^FuzzVLANs$' -fuzztime=10s -parallel=2
+go test ./internal/domain '-run=^$' '-fuzz=^FuzzSnapshotSetOrder$' -fuzztime=10s -parallel=2
+go test ./internal/discovery '-run=^$' '-fuzz=^FuzzPreview$' -fuzztime=10s -parallel=2
+go test ./internal/api '-run=^$' '-fuzz=^FuzzSiteBody$' -fuzztime=10s -parallel=2
+(cd web && node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort)
+# In a separate terminal
+curl -fsS 'http://127.0.0.1:4173/?demo=1' | grep title
+```
+
+Local demo served successfully. TestAPIIntegration, TestExecutionIntegration
+and TestPostgresIntegration skipped with the test URL unset. Next milestone
+requires a separate disposable PostgreSQL database ending in _test and a
+migration-capable role. Host PostgreSQL 18.7 differs from the 17.12 baseline.
+No live device, database, physical hardware or release validation performed.
+
+## 2026-12-14 Kali container preflight
+
+Kali 2026.4 x86_64, unprivileged. Extracted NULLTRACE-main.zip using
+Python zipfile after testzip and path checks. Archive comment matches
+61fa385656d0f4ef47fa603a00b1cd29435f6936. No Git metadata.
+Added local HANDOFF.md and this entry only. No application edits.
+
+```bash
+cp -n ../HANDOFF.md .
+git status -sb
+GOTOOLCHAIN=local go mod download
+npm --prefix web ci --offline
+getent hosts proxy.golang.org registry.npmjs.org
+python3 ../verify_nulltrace_zip.py
+```
+
+Git status unavailable. Go and npm commands failed because tools were
+absent. Node and standalone Chromium absent too. Registry names did
+not resolve. Before this journal entry the local helper outside the
+source tree verified 164 files against the ZIP, 11 stored scenario
+mappings, 12 captures and selected expected outcomes. No CLI execution.
+Next supply Go 1.27.5, Node 24/npm, Chromium and dependency access or
+Linux caches. Resume HANDOFF A then B. Build, unit, browser, race,
+fuzz and disposable PostgreSQL checks remain pending.
+
 
 ## Public source documentation
 

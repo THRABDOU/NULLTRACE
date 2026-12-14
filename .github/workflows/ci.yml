@@ -70,6 +70,11 @@ jobs:
         run: go vet ./...
       - name: Unit tests
         run: go test -count=1 ./...
+      - name: Test launcher safeguards
+        run: |
+          if ($IsWindows) { ./nulltrace.ps1 help } else { ./nulltrace.sh help }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test scripts/launcher.test.mjs
       - name: Build and test dashboard
         working-directory: web
         run: |

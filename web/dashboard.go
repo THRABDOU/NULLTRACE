@@ -19,7 +19,7 @@ func Serve(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	p := r.URL.Path
-	if p == "/" {
+	if p == "/" || p == "/launch" {
 		p = "/index.html"
 	} else if p != "/assets/licenses.txt" && !allowed.MatchString(p) {
 		return false
@@ -45,3 +45,5 @@ func Serve(w http.ResponseWriter, r *http.Request) bool {
 	}
 	return true
 }
+
+const Embedded = true

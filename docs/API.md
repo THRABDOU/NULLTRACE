@@ -32,12 +32,12 @@ try {
 }
 ```
 
-Omitting `--listen` uses the normal user configuration and defaults. Use Ctrl+C for orderly shutdown. Remove the environment variable after stopping. Rotate the token by restarting with a new value. For a command client in a child process of the same configured shell, use an Authorization header with the Bearer scheme. Manual connections use a bearer token. In the published version, disconnect or reload clears the browser copy.
+Omitting `--listen` uses the normal user configuration and defaults. Use Ctrl+C for orderly shutdown. Remove the environment variable after stopping. Rotate the token by restarting with a new value. For a command client in a child process of the same configured shell, use an Authorization header with the Bearer scheme. Manual connections use a bearer token. Sign out or reload to clear a manually entered token.
 
-## Desktop preview
+## Desktop sign-in
 
-The following behavior is limited to a development build with `serve --open`.
-Use the instructions above for the current public source.
+The [desktop launcher](LAUNCHER.md) handles local setup and automatic sign-in.
+The steps below apply when managing PostgreSQL yourself.
 
 After [database setup](SETUP_DATABASE.md), set `NULLTRACE_DATABASE_URL`
 for the application role. Run the embedded build with

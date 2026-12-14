@@ -1,5 +1,40 @@
 # Engineering decisions
 
+## Private desktop installation
+
+Share lifecycle logic between shell and PowerShell using Node built-ins.
+Keep the production Go binary independent of the launcher. The supervisor
+holds a per-directory OS lock, uses an inherited stdin pipe to signal
+dashboard shutdown and delegates PostgreSQL lifecycle to pg_ctl. After
+interruption, authenticate and verify the server data directory before
+requesting a database stop. A process number alone cannot establish ownership.
+
+Build outside the database directory and stage initial database creation
+before promoting a stopped cluster. Keep separate administration, migration
+and application roles. Disable migration login after use. Keep credentials
+in private per-user storage and preserve the full store on uninstall.
+Major database upgrades require separate operator-managed migration.
+
+## Reconnect in the same tab
+
+Disconnect revokes the active browser bearer and replaces it with a
+single-use credential for reconnecting. Only a new session can access
+site data. Sign out revokes the reconnect credential. The synthetic demo
+remains independent. A manually supplied token stays in memory until
+sign-out or reload and is never written to session storage.
+
+## Desktop sign-in
+
+Use a random, one-use launch code with a one-minute lifetime. Give the OS
+opener a private file path only. The browser clears the fragment and exchanges
+the code for a separate per-process bearer session. Tab session storage
+allows reloads. Manual API credentials remain memory-only in the UI.
+A mutex serializes redemption and revocation. The dashboard shell accepts
+a top-level navigation from the local file. The API retains loopback, Host,
+Origin and CSRF checks. Keep explicit tokens for unattended API clients.
+The synthetic demo remains independent. This supersedes mandatory operator
+token entry for desktop launches.
+
 ## Diagnostic counters
 
 Use self-hosted Oxanium Latin 600 only for overview and comparison totals.

@@ -26,6 +26,7 @@ import (
 )
 
 type Server struct {
+	browser    browserLogin
 	repo       app.Repository
 	ops        *app.Operations
 	host, auth string
@@ -106,6 +107,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem(w, 403)
 		return
 	}
+	// A private local HTML file can navigate to this public static document.
+	// Only the subsequent same-origin POST can redeem a code.
+	if r.Method == "GET" && r.URL.Path == "/launch" && r.URL.RawQuery == "" && r.Header.Get("Sec-Fetch-Mode") == "navigate" && web.Serve(w, r) {
+		return
+	}
 	if fetch := r.Header.Get("Sec-Fetch-Site"); fetch != "" && fetch != "same-origin" && fetch != "none" {
 		problem(w, 403)
 		return
@@ -113,8 +119,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if web.Serve(w, r) {
 		return
 	}
-	if r.URL.Path != "/healthz" {
-		if len(r.Header.Values("Authorization")) != 1 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte(s.auth)) != 1 {
+	login := r.URL.Path == "/api/v1/session" || r.URL.Path == "/api/v1/session/end" || r.URL.Path == "/api/v1/session/disconnect"
+	if !login && r.URL.Path != "/healthz" {
+		if len(r.Header.Values("Authorization")) != 1 || (subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte(s.auth)) != 1 && !s.browser.authorized(r.Header.Get("Authorization"))) {
 			problem(w, 401)
 			return
 		}
@@ -151,6 +158,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
+	if login {
+		s.browserSession(w, r.WithContext(ctx))
+		return
+	}
 	s.router.ServeHTTP(w, r.WithContext(ctx))
 }
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {

@@ -20,10 +20,10 @@ Sources below link to upstream projects. The exact module checksums are in
 | [chi](https://github.com/go-chi/chi) | v5.5.0 | MIT |
 | [migrate](https://github.com/golang-migrate/migrate) | v4.20.1 | MIT, including original and modified work notices |
 | [pgx](https://github.com/jackc/pgx) | v5.13.0 | MIT |
-| [pgerrcode](https://github.com/jackc/pgerrcode) | v0.0.0-20220416144525-469b46aa5efa | MIT |
+| [pgerrcode](https://github.com/jackc/pgerrcode) | v0.0.0-20250907135507-afb5586c32a6 | MIT |
 | [pgpassfile](https://github.com/jackc/pgpassfile) | v1.0.0 | MIT |
 | [pgservicefile](https://github.com/jackc/pgservicefile) | v0.0.0-20240606120523-5a60cdf6a761 | MIT |
-| [puddle](https://github.com/jackc/puddle) | v2.2.3 | MIT |
+| [puddle](https://github.com/jackc/puddle) | v2.2.4 | MIT |
 | [x/crypto](https://go.googlesource.com/crypto) | v0.61.0 | BSD-3-Clause |
 | [x/sync](https://go.googlesource.com/sync) | v0.25.0 | BSD-3-Clause |
 | [x/sys](https://go.googlesource.com/sys) | v0.51.0 | BSD-3-Clause |
@@ -45,7 +45,7 @@ in the stage.
 | [Space Grotesk](https://github.com/floriankarsten/space-grotesk) via @fontsource-variable/space-grotesk | 5.3.1 | OFL-1.1, Copyright 2020 The Space Grotesk Project Authors |
 | [IBM Plex Mono](https://github.com/IBM/plex) via @fontsource/ibm-plex-mono | 5.3.2 | OFL-1.1, Copyright 2017 IBM Corp. |
 | [Oxanium](https://github.com/sevmeyer/oxanium) via @fontsource/oxanium, Latin SemiBold (600) | 5.3.1 | OFL-1.1, Copyright 2019 The Oxanium Project Authors |
-| [Vite](https://github.com/vitejs/vite) and [Rolldown](https://github.com/rolldown/rolldown) | 8.4.2 and 1.4.0 | MIT, VoidZero and contributors. Notices cover generated preload and module helpers. The build tools themselves are not distributed. |
+| [Vite](https://github.com/vitejs/vite) and [Rolldown](https://github.com/rolldown/rolldown) | 8.4.3 and 1.4.0 | MIT, VoidZero and contributors. Notices cover generated preload and module helpers. The build tools themselves are not distributed. |
 
 The [Fontsource](https://github.com/fontsource/fontsource) web font files are
 bundled without editing the typefaces. Preserve the font copyright statements

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,12 +22,15 @@ import (
 	"nulltrace/internal/config"
 	"nulltrace/internal/discovery"
 	"nulltrace/internal/storage"
+	"nulltrace/web"
 )
 
 func serve(args []string, out, stderr io.Writer) int {
 	fail := func(msg string) int { fmt.Fprintln(stderr, msg); return 1 }
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	open := fs.Bool("open", false, "open the embedded dashboard with automatic sign-in")
+	supervised := fs.Bool("watch-stdin", false, "stop when the desktop launcher closes its pipe")
 	addr := fs.String("listen", "", "numeric loopback address")
 	liveSite := fs.String("live-site", "", "approved site UUID")
 	approval := fs.String("approval", "", "approved preview hash")
@@ -34,6 +39,16 @@ func serve(args []string, out, stderr io.Writer) int {
 	if fs.Parse(args) != nil || fs.NArg() != 0 || (*user == "") != (*hosts == "") || (*liveSite == "") != (*approval == "") || (*user != "" && *liveSite == "") || (*liveSite != "" && (!storage.ValidID(*liveSite) || !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(*approval))) {
 		fmt.Fprintln(stderr, "invalid server arguments")
 		return 2
+	}
+	token := setting("API_TOKEN")
+	auto := *open || (web.Embedded && token == "")
+	if *open && !web.Embedded {
+		return fail("--open requires a dashboard build")
+	}
+	if auto && token == "" {
+		var key [32]byte
+		rand.Read(key[:])
+		token = hex.EncodeToString(key[:])
 	}
 	if *addr == "" {
 		cfg, e := config.Load("")
@@ -44,6 +59,12 @@ func serve(args []string, out, stderr io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	if *supervised {
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			stop()
+		}()
+	}
 	db, e := storage.Open(ctx, setting("DATABASE_URL"))
 	if e != nil {
 		return fail("cannot open local database")
@@ -70,7 +91,7 @@ func serve(args []string, out, stderr io.Writer) int {
 			access.Collector = app.SSHCollector{User: *user, KnownHosts: *hosts, Password: password}
 		}
 	}
-	handler, e := api.New(*addr, setting("API_TOKEN"), db, access)
+	handler, e := api.New(*addr, token, db, access)
 	if e != nil {
 		return fail(e.Error())
 	}
@@ -83,6 +104,12 @@ func serve(args []string, out, stderr io.Writer) int {
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Fprintln(out, "Local NULLTRACE API listening on", listener.Addr())
+	if auto {
+		launchCtx, cancel := context.WithCancel(ctx)
+		finished := make(chan struct{})
+		go func() { defer close(finished); openDashboard(launchCtx, *addr, handler, stderr) }()
+		defer func() { cancel(); <-finished }()
+	}
 	select {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)

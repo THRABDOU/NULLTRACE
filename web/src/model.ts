@@ -133,6 +133,7 @@ export const date = (v: string) =>
     minute: "2-digit",
     second: "2-digit",
   });
+export class SessionExpired extends Error {}
 export function client(token: string) {
   async function request(path: string, signal?: AbortSignal, body?: unknown) {
     const res = await fetch("/api/v1/" + path, {
@@ -151,12 +152,13 @@ export function client(token: string) {
       },
       body: JSON.stringify(body),
     });
+    if (res.status === 401)
+      throw new SessionExpired("Invalid token. Disconnect and reconnect.");
     if (!res.ok)
       throw Error(
         (
           {
             400: "Check the submitted fields and site scope.",
-            401: "Invalid token. Disconnect and reconnect.",
             403: "Request refused. Check origin and permissions.",
             404: "Scoped evidence unavailable.",
             409: "Conflict. Refresh the site and try again.",
@@ -207,7 +209,8 @@ export function client(token: string) {
 }
 export type Api = ReturnType<typeof client>;
 export function explain(e: unknown) {
-  return e instanceof Error && e.constructor === Error
+  return e instanceof SessionExpired ||
+    (e instanceof Error && e.constructor === Error)
     ? e.message
     : "Could not load local data. Check the server and retry.";
 }

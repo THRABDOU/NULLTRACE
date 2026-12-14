@@ -48,6 +48,20 @@ cd NULLTRACE
 The first installation downloads dependencies. On Windows, use `npm.cmd`
 in place of `npm` if PowerShell blocks the npm script.
 
+### Desktop launcher
+
+| Task | Linux | Windows PowerShell |
+| --- | --- | --- |
+| Try the synthetic demo with Node.js and npm | `./nulltrace.sh demo` | `.\nulltrace.ps1 demo` |
+| Check Go, PostgreSQL tools and ports | `./nulltrace.sh doctor` | `.\nulltrace.ps1 doctor` |
+| Start with local history | `./nulltrace.sh start` | `.\nulltrace.ps1 start` |
+| Stop the background processes | `./nulltrace.sh stop` | `.\nulltrace.ps1 stop` |
+
+The first connected launch builds the dashboard, prepares a private database
+and opens a signed-in tab. Use `restart` to open another signed-in tab.
+See the [launcher guide](docs/LAUNCHER.md) for ports, upgrades, recovery and
+uninstall. Linux has been tested locally. Windows validation is pending.
+
 ## Try the dashboard
 
 ```sh
@@ -133,6 +147,9 @@ See [incident inputs and saved investigations](docs/INCIDENTS.md).
 
 ## Connect to stored data
 
+The following manual steps are for an operator-managed database. The
+[desktop launcher](#desktop-launcher) handles setup for a new local store.
+
 Connected mode stores inventory and audit history in PostgreSQL. The Go
 server hosts the dashboard and API on the same loopback address. Keep the
 server process running while you work.
@@ -191,12 +208,9 @@ For practice, open [Arcade Lab](http://127.0.0.1:8080/?demo=1) or choose
 **Explore synthetic demo**. The [standalone demo](#try-the-dashboard)
 also runs without PostgreSQL.
 
-> **Desktop preview.** Automatic sign-in and one-click reconnect have been
-> tested in a separate development build. If the installed binary lists
-> `serve --open` in its help, add `--open` to the command above and use the
-> tab it opens. Disconnect pauses access, Connect resumes it, and Sign out
-> forgets authorization. The source revision documented here requires
-> manual sign-in.
+> **Automatic sign-in** is available with `serve --open` in the embedded
+> build. Omit the manual API token and use the tab opened by the server.
+> Disconnect pauses access, Connect resumes it, and Sign out forgets access.
 
 ### 4. Verify saved history
 
@@ -301,10 +315,9 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-The next priority is **installation, startup and recovery**. A first-time
-user should be able to try the demo, enable saved history and return after
-a restart without losing data. Today, a source build and a separate
-PostgreSQL setup are required for persistent history.
+**Installation, startup and recovery** are in progress. The source launcher
+supports a standalone demo and a private PostgreSQL store. Native Windows
+validation and release packaging remain open.
 
 The [roadmap](docs/ROADMAP.md) lists the eight proposed milestones and
 their completion criteria. See [release verification](docs/RELEASE.md)

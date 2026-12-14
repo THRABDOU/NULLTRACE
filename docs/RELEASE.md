@@ -7,10 +7,15 @@ host or connect to real equipment on the basis of these results.
 
 ## What has been exercised
 
+The [public source repository](https://github.com/THRABDOU/NULLTRACE) has
+[hosted CI results for the original publication](https://github.com/THRABDOU/NULLTRACE/actions/runs/49115841055).
+Recheck every candidate revision. The development results below do not
+certify a particular binary distribution. See [upcoming milestones](ROADMAP.md).
+
 | Area | Evidence | Remaining limit |
 | --- | --- | --- |
-| Windows amd64 | Native Go and race tests, packaged command smoke, browser tests and PostgreSQL integration | Hosted CI pending |
-| Linux amd64 | Cross-built executable, embedded assets and binary scan | Native execution, host interface suggestions and CI pending |
+| Windows amd64 | Native Go and race tests, packaged command smoke, browser tests and PostgreSQL integration | Recheck current desktop behavior on Windows |
+| Linux amd64 | Kali container builds, race tests, six fuzz checks and Chromium checks | Clean desktop installation and physical network validation pending |
 | Cisco IOS-style VLAN and CDP | Offline fixtures and controlled SSH test doubles | Zero physical devices, models or firmware versions verified |
 | Discovery and cancellation | Synthetic scope, blocked-probe cancellation, storage and authorization tests | No real network campaign |
 | History and dashboard | Snapshot comparisons, stored audits, JSON and HTML, missing evidence and keyboard tests | No multi-user or remote operation |
@@ -23,8 +28,8 @@ examples, not independent field measurements.
 
 ## Build and install locally
 
-From a trusted checkout use Go 1.27.5, Node 24.12.0 and npm 11.6.2
-as tested. The first dependency download needs registry access. Use npm.cmd
+From a trusted checkout use Go 1.27.5. See the [README](../README.md#install-from-source)
+for tested Node.js and npm versions. The first dependency download needs registry access. Use npm.cmd
 on Windows where appropriate. Run from the repository root.
 
 ```text
@@ -93,7 +98,7 @@ Use a separately provisioned local PostgreSQL database for persistence.
   encrypted backup location, recovery test and authorized custodian before
   capture. Review baseline protection and cascading deletion in
   [history](HISTORY.md). Expire exports and backup copies separately.
-- Run both native CI jobs on a private remote, inspect their logs and execute
+- Review Windows, Linux and PostgreSQL CI logs for the candidate and execute
   the packaged app on Linux against a disposable migrated database. Verify
   login, embedded assets and an offline report. Test race detection and the
   PostgreSQL suite. No workflow here deploys or publishes anything.
@@ -126,7 +131,7 @@ with the owner. No such field data has been collected.
 | Host key mismatch | Stop and reverify identity independently |
 | Snapshot comparison unavailable | Check site, device, schema, source, parser version and completeness |
 
-Keep the candidate private until the owner approves the name, license, exact
+Keep staged binaries local until the owner approves the name, license,
 source revision, evidence and distribution. After approval and the required
 checks, tag the reviewed commit with the agreed version, rebuild from that
 clean tag, recheck both native artifacts and publish only the approved files

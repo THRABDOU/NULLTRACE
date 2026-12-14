@@ -1,5 +1,23 @@
 # Progress
 
+## 2026-12-14 Documentation and validation update
+
+Added the roadmap, documented installation and saved history, corrected
+database privileges and fixture timing, and distinguished historical
+release gates from current source availability. See [release status](RELEASE.md).
+
+Kali x86-64 container checks covered the synthetic CLI, web build, browser
+demo, race tests, disposable PostgreSQL and backup restoration. These
+checks do not establish physical device compatibility. A separate local
+development build exercised automatic sign-in, one-click reconnect and
+chronological comparison in Chromium. Those implementation changes are
+outside this documentation update.
+
+Reviewed the destination with `git remote get-url --push origin` and
+`git ls-remote --symref origin HEAD`. Checked Markdown references, staged
+paths, whitespace and secrets. Next milestone is a clean-machine install
+and recovery rehearsal on Windows and Linux.
+
 ## Public source documentation
 
 Updated README.md with installation paths, CLI examples, a guided dashboard

@@ -143,7 +143,7 @@ claims. CI runs them on Linux alongside the existing configuration fuzzer and ra
 CLI smoke checks use the built executable for matching, mismatch, incomplete and
 exception scenarios, including JSON provenance and assessment. A successful report
 returns 0; unknown command/scenario syntax returns 2; output failures return 1.
-Run `audit --offline list` to see all ten scenarios. The demo uses embedded fixtures
+Run `audit --offline list` to see all eleven scenarios. The demo uses embedded fixtures
 and works independently of the current working directory. No real-device fixtures,
 credentials, database or shell utilities are needed at runtime. Builds require the
 pinned SSH/terminal Go modules, which may be downloaded before offline testing.
@@ -155,5 +155,47 @@ See [history testing](HISTORY.md#integration-tests). The PostgreSQL integration 
 
 ## Phase 4
 
-See [controlled validation](PHASE4_VALIDATION.md) for exact commands, results, regression fixes and pending native Linux/LAN/race checks. Discovery and worker tests use synthetic inputs and owned loopback endpoints only.
+See [controlled validation](PHASE4_VALIDATION.md) for the original phase results and [release verification](RELEASE.md) for subsequent Linux and race checks. Discovery and worker tests use synthetic inputs and owned loopback endpoints only.
 
+
+## Connected dashboard integration
+
+**Development preview.** This test requires `internal/storage/dashboard_test.go`
+and `web/connected.mjs` from the desktop development build. On the current
+public revision, run the [database integration tests](HISTORY.md#integration-tests)
+instead. A message that no tests ran does not validate the connected UI.
+
+This opt-in test runs the embedded Go server on a temporary loopback port
+with a fresh token and a one-time launch code. It verifies automatic login,
+reload, replay rejection, an independent signed-out tab, demo access,
+repeated disconnect and reconnect, sign-out and manual sign-in. It requires Node, the web dependencies, Chromium, a Go
+race build toolchain and an isolated PostgreSQL database. Use a fresh database
+ending in `_test` on numeric loopback with a migration-capable owner.
+Set `NETDOCTOR_TEST_DATABASE_URL` privately using the [history connection
+requirements](HISTORY.md). Never point the test at a development database.
+It runs migrations and creates and removes a synthetic site.
+
+Build the web bundle first. Use a Playwright-managed Chromium or set
+`CHROME_PATH` to the installed browser executable. From the repository
+root on Linux, run the following in Bash.
+
+```bash
+npm --prefix web ci
+npm --prefix web run build
+NULLTRACE_BROWSER_TEST=1 go test -race -tags dashboard -count=1 -v ./internal/storage -run '^TestConnectedDashboard$'
+unset NETDOCTOR_TEST_DATABASE_URL
+```
+
+Confirm that `TestConnectedDashboard` reports PASS. Without the opt-in flag
+it skips. With the flag set, a missing or unsafe database URL fails the
+test. Add `SHOTS=1` to the test environment to retain the synthetic
+`audit.html`, `audit.json` and `comparison.html` in a new ignored
+`.cache/connected-<site UUID>/` directory.
+
+The test moves the matching observations one hour earlier in memory and
+leaves the original fixtures intact. The browser selects SW-B and verifies
+that VLAN 30 disappeared. The test also saves and retrieves the two incident
+examples through the storage service. It checks IF-001, IF-002 and the
+ten-second counter deltas. The browser follows the finding to its evidence,
+downloads both report formats and starts a stored audit. That audit must
+retain the failing assessment without adding a fifth snapshot.

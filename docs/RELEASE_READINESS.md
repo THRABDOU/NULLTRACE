@@ -1,5 +1,9 @@
 # NULLTRACE release-readiness review
 
+> **Historical review.** This audit predates public source publication, hosted CI
+> and Kali validation. See [current verification](RELEASE.md) and the
+> [roadmap](ROADMAP.md) for the remaining binary release criteria.
+
 **2026-12-12 · Local experimental candidate · NOT READY**
 
 The working tree passes local functional checks and can be staged for owner

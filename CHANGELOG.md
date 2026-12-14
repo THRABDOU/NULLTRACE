@@ -16,4 +16,13 @@ The initial experimental candidate uses the local build identifier
 - NULLTRACE replaces the former NetDoctor identity. Existing configuration
   fallbacks and the API v1 CSRF header are retained.
 
+### Documentation and validation
+
+- Added a [roadmap](docs/ROADMAP.md) with acceptance criteria for onboarding,
+  reliability, security, laboratory evidence and distribution.
+- Expanded the README with separate demo, CLI and persistent history paths,
+  a synthetic report walkthrough and troubleshooting.
+- Corrected incident grants, snapshot comparison guidance and the offline
+  case count. Recorded Kali development results separately from hosted CI.
+
 See [release verification](docs/RELEASE.md) for build and validation limits.

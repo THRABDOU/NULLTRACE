@@ -4,23 +4,70 @@ Phase 6 provides a single-operator API. It defaults to `127.0.0.1:8080`. The pro
 
 ## Start locally
 
-Configure the local PostgreSQL URL as described in [history setup](HISTORY.md). Run `nulltrace history migrate` with the migration role before serving. Switch to the application role. Provide a fresh 32-byte random secret encoded as 64 hex characters in the process environment variable `NULLTRACE_API_TOKEN`. Keep it out of URLs, command arguments, source control and logs. This PowerShell example generates it without printing it.
+Configure the local PostgreSQL URL as described in [history setup](HISTORY.md). Run `nulltrace history migrate` with the migration role before serving. Switch to the application role. Provide a fresh 32-byte random secret encoded as 64 hex characters in the process environment variable `NULLTRACE_API_TOKEN`. Keep it out of URLs, command arguments, source control and logs. Use a password manager to generate the value. Paste it into the hidden
+prompt and the dashboard in the same desktop session. The executable
+name below matches the [README build](../README.md#connect-to-stored-data).
 
-```powershell
-$randomBytes = New-Object byte[] 32
-$generator = [Security.Cryptography.RandomNumberGenerator]::Create()
-$generator.GetBytes($randomBytes)
-$generator.Dispose()
-$env:NULLTRACE_API_TOKEN = [BitConverter]::ToString($randomBytes).Replace('-', '')
-[Array]::Clear($randomBytes, 0, $randomBytes.Length)
-.\bin\nulltrace.exe serve --listen 127.0.0.1:8080
+**Linux · Bash**
+
+```bash
+(
+  read -rsp 'Local API token: ' NULLTRACE_API_TOKEN
+  echo
+  export NULLTRACE_API_TOKEN
+  ./bin/nulltrace-dashboard serve --listen 127.0.0.1:8080
+)
 ```
 
-Omitting `--listen` uses the normal user configuration and defaults. Use Ctrl+C for orderly shutdown. Remove the environment variable after stopping. Rotate the token by restarting with a new value. For a command client in a child process of the same configured shell, use an Authorization header with the Bearer scheme. No cookies or browser sessions are issued.
+**Windows · PowerShell**
+
+```powershell
+$secret = Read-Host 'Local API token' -AsSecureString
+try {
+    $env:NULLTRACE_API_TOKEN = [System.Net.NetworkCredential]::new('', $secret).Password
+    .\bin\nulltrace-dashboard.exe serve --listen 127.0.0.1:8080
+} finally {
+    Remove-Item Env:NULLTRACE_API_TOKEN -ErrorAction SilentlyContinue
+    $secret.Dispose()
+}
+```
+
+Omitting `--listen` uses the normal user configuration and defaults. Use Ctrl+C for orderly shutdown. Remove the environment variable after stopping. Rotate the token by restarting with a new value. For a command client in a child process of the same configured shell, use an Authorization header with the Bearer scheme. Manual connections use a bearer token. In the published version, disconnect or reload clears the browser copy.
+
+## Desktop preview
+
+The following behavior is limited to a development build with `serve --open`.
+Use the instructions above for the current public source.
+
+After [database setup](SETUP_DATABASE.md), set `NULLTRACE_DATABASE_URL`
+for the application role. Run the embedded build with
+`serve --open --listen 127.0.0.1:8080`. The dashboard build also opens
+automatically when no API token is configured. A CLI-only build requires
+manual authentication and rejects `--open`.
+
+The launcher opens a temporary HTML file through the desktop file handler
+(`xdg-open` on Linux). It forwards a single-use code in the URL fragment
+to the public dashboard shell at `/launch`. The page removes the fragment
+before sending the code as a bearer credential to `POST /api/v1/session`.
+The code expires in 60 seconds. Keep the temporary file private. If no
+desktop handler is available, open the file indicated by the launcher
+before it expires, or use the manual option above.
+
+The exchange returns a separate session credential for the tab. It is kept
+in session storage when available, never in a cookie or local storage.
+Disconnect calls `POST /api/v1/session/disconnect` to revoke the active
+session and return a single-use reconnect credential. That credential
+cannot read site data. Connect exchanges it at `POST /api/v1/session`
+for a fresh session. Sign out calls `POST /api/v1/session/end` to revoke
+the reconnect credential and clears it from the tab.
+These requests require the exact loopback Origin, JSON body `{}` and
+the same CSRF header as other writes. An unrelated tab cannot request a
+new session without a valid launch code. Server shutdown invalidates all
+automatic sessions. The demo does not redeem a code or use saved history.
 
 ## Requests
 
-GET `/healthz` checks process liveness without authentication. Every route below starts with `/api/v1` and requires `Authorization: Bearer <token>`. Always use the exact listener address in Host. Browser Origin, if present, must be its exact HTTP origin. Requests from other origins and cross-site fetches are denied. POST also requires `X-NetDoctor-CSRF: 1` and `Content-Type: application/json`. Use an empty object for cancellation. No cross-origin permissions are granted.
+GET `/healthz` checks process liveness without authentication. Every route below starts with `/api/v1` and requires `Authorization: Bearer <token>`. Always use the exact listener address in Host. Browser Origin, if present, must be its exact HTTP origin. The API rejects other origins and cross-site fetches. POST also requires `X-NetDoctor-CSRF: 1` and `Content-Type: application/json`. Use an empty object for cancellation. No cross-origin permissions are granted.
 
 Bodies are UTF-8 JSON objects up to 64 KiB. Unknown fields, duplicate keys, nulls and trailing values are rejected. Lists accept `limit` from 1 to 100 (default 25) and `offset` from 0 to 100000. Advance offset by the page size until fewer items are returned. Query parameters must be unique. Errors use a JSON object such as `{"error":"Bad Request"}`. Responses disable caching.
 

@@ -4,10 +4,26 @@ Phases 0-2 do not need PostgreSQL. Phase 3 adds optional history and embedded
 migrations; see [history commands and tests](HISTORY.md). Never point integration
 tests at a production database.
 
+## Choose an environment
+
+| Purpose | Database | Access |
+| --- | --- | --- |
+| Synthetic dashboard or offline CLI | None | No database credentials |
+| Saved local history | Dedicated development database | Migration owner during setup, restricted role during use |
+| Integration tests | Separate disposable database ending in `_test` | Test owner with migration privileges |
+
+Keep test and development URLs separate. After setup, rehearse a backup
+and restore into a fresh database. Verify site, job, snapshot and incident
+counts before depending on the backup. See [history](HISTORY.md) for
+retention and deletion behavior.
+
 ## Native PostgreSQL
 
 Use a supported native PostgreSQL release on Windows or Linux if Docker is
-unavailable or too heavy. PostgreSQL 17.12 is the selected development baseline.
+unavailable or too heavy. PostgreSQL 19.0 was tested for persistent local development on Kali.
+PostgreSQL 18.7 and 17.12 also passed disposable integration tests.
+Compose and CI retain the 17.12 baseline. Start a fresh cluster for a new
+major version. Keep existing data directories with their original servers.
 Use the official [downloads](https://www.postgresql.org/download/) and
 [server setup documentation](https://www.postgresql.org/docs/17/runtime.html).
 Use a dedicated development cluster listening only on loopback, SCRAM password
@@ -18,7 +34,10 @@ Check `psql --version` after installation. Run `history migrate` with the migrat
 owner's URL, then use an application role for ordinary history commands. The app
 role needs CONNECT on the selected database, USAGE on its public schema and
 SELECT/INSERT/UPDATE/DELETE on sites, devices, collection_jobs, collections,
-observations, snapshots and findings. It needs no superuser, role creation,
+observations, snapshots and findings. Grant SELECT and INSERT on incidents
+for saved investigations. Derived audits use collection_jobs and findings.
+Apply all four migrations before granting table privileges. The application
+role needs no access to schema_migrations and no superuser, role creation,
 database creation or schema modification privileges. Set role passwords through
 an interactive administrator client, not committed SQL or command arguments.
 

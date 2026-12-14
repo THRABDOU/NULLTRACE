@@ -6,7 +6,7 @@ Discuss schema, API and diagnostic rule changes before implementation.
 
 ## Local checks
 
-Install Go 1.27.5, Node.js 24 and npm. Run from the repository root.
+Install Go 1.27.5, Node.js 26 LTS and npm 12. Run from the repository root.
 Use `npm.cmd` in Windows PowerShell if necessary.
 
 ```sh

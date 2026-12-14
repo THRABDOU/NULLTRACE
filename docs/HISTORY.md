@@ -6,7 +6,7 @@ The synchronous terminal-job description below refers to the original Phase 3
 commands; Phase 4 run commands use durable lifecycle records.
 
 History is optional. Offline audit and file inventory commands still need no DB.
-Use PostgreSQL 17 with the existing native/Compose setup. Set
+Use a native PostgreSQL instance or the PostgreSQL 17 Compose setup. Set
 `NULLTRACE_DATABASE_URL` through your local secret mechanism: a `postgres://` URL
 with an explicit user, password, numeric loopback host and database path, and
 `sslmode=disable` for a local test instance or `sslmode=verify-full` with verified
@@ -34,7 +34,10 @@ Unix creation mode is 0600; on Windows access follows the parent directory ACL.
 For fixture history, import a separate synthetic inventory with keys `sw-a` and
 `sw-b`, documentation addresses `192.0.2.1` and `192.0.2.2`, port 22, vendor
 `cisco-ios` and scope `192.0.2.0/29`. Recording a fixture never connects to those
-addresses. Never interpret its fixed observation timestamps as live collection.
+addresses. The matching and mismatch fixtures share a fixed observation time.
+The CLI can compare their VLAN sets in the order you specify. That comparison
+shows a difference between fixtures and cannot establish when a change
+occurred. The dashboard requires distinct observation times, earlier first.
 Other scenarios require matching inventory keys. Sites and device addresses are
 immutable on reimport; additional devices can be imported. Changed identity or
 authorization requires a separately named inventory/site.
@@ -55,10 +58,11 @@ baseline cannot be deleted; select a newer baseline first. Explicit site-scoped
 job deletion cascades through observations, findings and snapshots. No automatic
 retention policy runs. Listings are bounded to 100 snapshots per page.
 
-Snapshots cover the supported trunk configuration capability (`trunks-v1`), not
-full device configuration. VLAN sets and interfaces are sorted; observation
+Snapshots cover trunk configuration. New snapshots use `trunks-v2` when
+native VLANs are known and fall back to `trunks-v1` if any interface lacks
+a native VLAN. VLAN sets and interfaces are sorted; observation
 times and line references are excluded from fingerprints but retained as evidence.
-Diffs report interface/mode and added/removed VLAN changes only when device UUID,
+Diffs report interface, mode, native VLAN and allowed VLAN changes only when device UUID,
 schema, source kind and parser version match and both snapshots are complete.
 Incomplete snapshots yield UNKNOWN, never inferred deletions. Detection times do
 not prove the time or cause of a change. Live collection-only reports remain

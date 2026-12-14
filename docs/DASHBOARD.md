@@ -112,12 +112,16 @@ go build -trimpath -tags dashboard -o bin/nulltrace ./cmd/nulltrace
 ```
 
 Use bin/nulltrace.exe on Windows. Follow [local API setup](API.md) for the
-migrated database, application role and fresh process token. Start the tagged
-binary with `serve --listen 127.0.0.1:8080`. Open http://127.0.0.1:8080/
-and enter that token only in this local Go application. The Vite development
-and preview servers do not provide the API. No proxy or CORS is required.
-Disconnect or reload to clear the UI session. Stop the Go process to invalidate
-its token. Treat exported reports as sensitive files. Bundled license texts
+migrated database and application role. For the public source, run
+`serve --listen 127.0.0.1:8080` and connect with the token supplied at startup.
+
+**Desktop preview.** In builds with automatic sign-in, use
+`serve --open --listen 127.0.0.1:8080`. Use the signed-in tab it opens.
+Disconnect clears the displayed data. Click Connect in the same tab to
+return without entering a token. Automatic sessions support refresh even
+while disconnected. Choose Sign out to remove reconnect access. Manual
+connections require an operator token initially and clear on reload.
+The Vite preview serves only the demo. Treat exported reports as sensitive files. Bundled license texts
 are available at /assets/licenses.txt.
 
 - Overview combines current inventory with observed links and rule counts

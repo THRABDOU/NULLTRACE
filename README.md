@@ -5,17 +5,17 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-168ee5)](LICENSE)
 [![Windows and Ubuntu CI](https://github.com/THRABDOU/NULLTRACE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/THRABDOU/NULLTRACE/actions/workflows/ci.yml)
 
-NULLTRACE is a cross-platform network diagnostic engine for **Windows and Linux**.
-It compares what switches report at both ends of a link and shows which
-interfaces, VLANs and command records support each finding. Explore a synthetic
-network in the dashboard, run a repeatable audit from the CLI, or compare
-saved captures in a local PostgreSQL database.
+NULLTRACE helps network engineers investigate VLAN mismatches across switch
+links. Follow a finding from the topology to the two port observations that
+triggered it, compare saved captures, and export the evidence for review.
 
-**Experimental** · CI targets Windows and Ubuntu on x86-64. Offline cases
-use synthetic evidence. Physical switch models, firmware and live LAN
-discovery remain unverified.
+**Experimental · Windows and Linux · Single operator**
 
-[Install](#install-from-source) · [Try the dashboard](#try-the-dashboard) · [Run a CLI audit](#run-a-cli-audit) · [Connect to stored data](#connect-to-stored-data)
+The dashboard and CLI share a Go audit engine. The examples use synthetic
+evidence. Physical switches, firmware compatibility and live LAN discovery
+remain unverified.
+
+[Quick start](#install-from-source) · [Dashboard](#try-the-dashboard) · [CLI](#run-a-cli-audit) · [Saved history](#connect-to-stored-data) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/ROADMAP.md)
 
 ![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
 
@@ -23,13 +23,19 @@ discovery remain unverified.
 
 ## Install from source
 
-Choose what you want to run. Both demos work without a switch, database or API token.
+Choose a workflow. The first build requires registry access or populated
+dependency caches. Both offline workflows run without credentials or devices.
 
-| Goal | Tools to install |
-| --- | --- |
-| Explore the dashboard demo | [Node.js](https://nodejs.org/en/download) 24.12.0 with npm 11.6.2 (tested versions) |
-| Run offline CLI audits | [Go](https://go.dev/dl/) 1.27.5 |
-| Serve the dashboard with saved history | Both toolchains and local [PostgreSQL 17](docs/SETUP_DATABASE.md) |
+| Workflow | Requirements | Data |
+| --- | --- | --- |
+| [Interactive demo](#try-the-dashboard) | [Node.js](https://nodejs.org/en/download) 26.15.0 LTS and npm 12.2.3 | Arcade Lab and 11 synthetic cases |
+| [Offline CLI](#run-a-cli-audit) | [Go](https://go.dev/dl/) 1.27.5 | Embedded command samples |
+| [Connected dashboard](#connect-to-stored-data) | Both toolchains to build, then a local PostgreSQL server | Persistent inventory, jobs, findings, snapshots and incidents |
+
+The web application uses React 19, TypeScript 7 and Vite 8. Exact versions
+are pinned in [go.mod](go.mod) and [the npm lockfile](web/package-lock.json).
+PostgreSQL 19.0 was tested for persistent history on Kali x86-64. Disposable
+integration tests also passed on 18.7 and 17.12. CI and Compose use 17.12.
 
 Install [Git](https://git-scm.com/downloads), then open PowerShell on Windows
 or a terminal on Linux. Run all examples from the cloned directory.
@@ -76,6 +82,7 @@ go mod verify
 **Windows · PowerShell**
 
 ```powershell
+New-Item -ItemType Directory -Force bin | Out-Null
 go build -trimpath -o bin/nulltrace.exe ./cmd/nulltrace
 .\bin\nulltrace.exe version
 .\bin\nulltrace.exe audit --offline list
@@ -86,6 +93,7 @@ go build -trimpath -o bin/nulltrace.exe ./cmd/nulltrace
 **Linux · terminal**
 
 ```sh
+mkdir -p bin
 go build -trimpath -o bin/nulltrace ./cmd/nulltrace
 ./bin/nulltrace version
 ./bin/nulltrace audit --offline list
@@ -98,50 +106,163 @@ In `mismatch`, SW-A allows VLANs 10, 20 and 30. SW-B allows 10 and 20.
 The paired trunk observations establish a difference on VLAN 30. They cannot
 tell you which configuration was intended, or whether a user lost connectivity.
 
-| Layer | What the evidence supports |
-| --- | --- |
-| Observation | A parsed command row records what one interface reported. Source and line references identify the record. |
-| Relationship | Reciprocal CDP records can confirm the reported port pair. One-sided, conflicting and unresolved records remain distinct. |
-| Finding | A rule can confirm a specific inconsistency when its evidence requirements are met. Missing or partial inputs can leave it unknown. |
-| Interpretation | A difference may explain symptoms. Forwarding state, alternate paths and operator intent still matter. |
+| Scenario | Assessment | Interpretation |
+| --- | --- | --- |
+| `matching` | `PASS` | The observed allowed VLAN sets agree. |
+| `mismatch` | `FAIL` | Only SW-A allows VLAN 30. Check the intended design. |
+| `incomplete` | `UNKNOWN` | Required evidence is missing. |
+| `exception` | `EXCEPTED` | A documented exception covers the observed difference. |
 
-The audit uses `PASS`, `FAIL`, `UNKNOWN` and `EXCEPTED`. A successful evaluation
-can return exit code 0 with a failing finding. For automation, inspect
-`assessment`, `complete` and the individual outcomes. See the [rule catalog](docs/RULE_CATALOG.md).
+Exit code 0 means the audit completed. For automation, inspect `assessment`,
+`complete` and each finding's outcome. Reciprocal CDP observations can confirm
+a link. A one-sided sighting leaves the other endpoint unconfirmed. See the
+[rule catalog](docs/RULE_CATALOG.md) for prerequisites and limitations.
+
+### Investigate recorded symptoms
+
+```sh
+go run ./cmd/nulltrace config check config.example.json
+go run ./cmd/nulltrace investigate --offline mismatch --input docs/examples/connectivity.json
+go run ./cmd/nulltrace investigate --offline matching --input docs/examples/slow.json
+```
+
+The first case combines a VLAN discrepancy with an intended-up port observed
+down. The second shows five new errors and two drops in ten seconds. These
+measurements help prioritize checks. They cannot establish a root cause.
+See [incident inputs and saved investigations](docs/INCIDENTS.md).
 
 ## Connect to stored data
 
-**Connect** authenticates the dashboard to your own NULLTRACE backend.
-It does not log in to a switch. The API token is generated locally.
+Connected mode stores inventory and audit history in PostgreSQL. The Go
+server hosts the dashboard and API on the same loopback address. Keep the
+server process running while you work.
 
-1. Complete the dashboard build and Go module setup above. Rebuild with the
-   dashboard embedded. The resulting binary runs without Node.js.
+### 1. Build the embedded dashboard
 
-   | Platform | Build command |
-   | --- | --- |
-   | Windows | `go build -tags dashboard -trimpath -o bin/nulltrace.exe ./cmd/nulltrace` |
-   | Linux | `go build -tags dashboard -trimpath -o bin/nulltrace ./cmd/nulltrace` |
+Build the web assets **before** compiling with the dashboard tag. Repeat both
+builds after changing the UI. The resulting executable runs without Node.js.
 
-2. [Set up PostgreSQL](docs/SETUP_DATABASE.md), then follow the [role and migration guide](docs/HISTORY.md).
-   Run `history migrate` with the migration role and switch to the application role.
-3. Follow [authenticated startup](docs/API.md#start-locally) to set
-   `NULLTRACE_API_TOKEN` and run `serve --listen 127.0.0.1:8080` with the
-   embedded binary. Open `http://127.0.0.1:8080/` and use **Connect** with
-   that token. Keep credentials out of URLs and shell history.
+```sh
+npm --prefix web ci
+npm --prefix web run build
+go mod download
+go mod verify
+```
 
-See the [dashboard guide](docs/DASHBOARD.md) for connected workflows and
-[release checks](docs/RELEASE.md) for platform validation.
+| Platform | Build from the repository root |
+| --- | --- |
+| Linux | `go build -tags dashboard -trimpath -o bin/nulltrace-dashboard ./cmd/nulltrace` |
+| Windows | `go build -tags dashboard -trimpath -o bin/nulltrace-dashboard.exe ./cmd/nulltrace` |
 
-## More CLI examples
-- **Incident analysis** accepts recorded measurements. Try
-  `go run ./cmd/nulltrace investigate --offline mismatch --input docs/examples/connectivity.json`.
-  [Incident inputs](docs/INCIDENTS.md) explain timing and evidence limits.
-- **Configuration** can be validated with
-  `go run ./cmd/nulltrace config check config.example.json`. Without a path,
-  the CLI checks the OS user configuration directory under `nulltrace/config.json`,
-  then the legacy `netdoctor/config.json` if missing. Both absent means built-in defaults.
-  `NULLTRACE_DATABASE_URL` and `NULLTRACE_API_TOKEN` take precedence over the
-  corresponding `NETDOCTOR_` names. The v1 CSRF header is unchanged.
+### 2. Prepare PostgreSQL
+
+Follow [database setup](docs/SETUP_DATABASE.md) to create a loopback-only
+development database with separate migration and application roles. Use
+a fresh cluster for a new PostgreSQL major version. Keep test data in a
+separate disposable database whose name ends in `_test`.
+
+1. Supply `NULLTRACE_DATABASE_URL` privately for the migration role. Include
+   an explicit user, password, numeric loopback IP, port, database and one
+   `sslmode` setting. See [connection requirements](docs/HISTORY.md).
+2. Run `./bin/nulltrace-dashboard history migrate` on Linux or
+   `.\bin\nulltrace-dashboard.exe history migrate` in PowerShell. Repeating
+   the command on the same schema is safe.
+3. Grant the application role the [documented table privileges](docs/SETUP_DATABASE.md#native-postgresql),
+   including access to incidents. Switch the URL to that role before serving.
+
+### 3. Open the dashboard
+
+Set the application database URL in the server shell. Follow the
+[local authentication guide](docs/API.md#start-locally) to provide a
+fresh API token. Keep the token and database URL out of command arguments.
+
+| Platform | Start the embedded server |
+| --- | --- |
+| Linux | `./bin/nulltrace-dashboard serve --listen 127.0.0.1:8080` |
+| Windows PowerShell | `.\bin\nulltrace-dashboard.exe serve --listen 127.0.0.1:8080` |
+
+Open [the dashboard](http://127.0.0.1:8080/) and use **Connect** with the
+same token. [Health](http://127.0.0.1:8080/healthz) checks process liveness.
+Confirm database access by loading the site list. A new database starts empty.
+The token grants access to every site. Keep the service on loopback and
+stop it with Ctrl+C.
+
+For practice, open [Arcade Lab](http://127.0.0.1:8080/?demo=1) or choose
+**Explore synthetic demo**. The [standalone demo](#try-the-dashboard)
+also runs without PostgreSQL.
+
+> **Desktop preview.** Automatic sign-in and one-click reconnect have been
+> tested in a separate development build. If the installed binary lists
+> `serve --open` in its help, add `--open` to the command above and use the
+> tab it opens. Disconnect pauses access, Connect resumes it, and Sign out
+> forgets authorization. The source revision documented here requires
+> manual sign-in.
+
+### 4. Verify saved history
+
+<details>
+<summary>Optional walkthrough · Save two synthetic audits and export an HTML report</summary>
+
+
+The following Bash example uses the application URL and a fresh synthetic
+site. Run it once from the repository root. The addresses belong to a
+documentation range. Recording the fixtures opens no device connections.
+
+```bash
+(
+set -eo pipefail
+set -C
+umask 077
+mkdir -p data reports
+cat > data/example.site.json <<'JSON'
+{
+  "name": "example-lab",
+  "scopes": ["192.0.2.0/29"],
+  "devices": [
+    {"id":"sw-a","address":"192.0.2.1","port":22,"vendor":"cisco-ios"},
+    {"id":"sw-b","address":"192.0.2.2","port":22,"vendor":"cisco-ios"}
+  ]
+}
+JSON
+cli=./bin/nulltrace-dashboard
+site=$("$cli" history import --file data/example.site.json | tr -d '"')
+"$cli" history record --site "$site" --offline matching
+job=$("$cli" history record --site "$site" --offline mismatch | tr -d '"')
+"$cli" snapshot list --site "$site"
+"$cli" report export --site "$site" --id "$job" --format html --output reports/example.html
+)
+```
+
+Refresh the site list and select **example-lab**. In **Findings**, inspect
+the VLAN 30 discrepancy. **Run audit** reevaluates saved evidence without
+collecting new observations. **Export report** offers a printable HTML
+report and the original audit JSON. Existing CLI export files are protected
+against overwrite.
+
+**Snapshot timing matters.** The two CLI fixtures have the same fixed
+observation time. Recording them minutes apart does not change that time.
+The dashboard requires distinct observation times for a chronological
+comparison. Use Arcade Lab to try this interactively. See [history](docs/HISTORY.md)
+for baselines and [the dashboard guide](docs/DASHBOARD.md) for exports.
+
+</details>
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Dashboard opens Arcade Lab | Remove `?demo=1` and use the Go service on port 8080. |
+| Missing UI or stale assets | Rebuild the web bundle and the tagged executable, then restart the service. |
+| Connection rejected after a restart | Check the current server token, database role and numeric loopback address. |
+| Database configuration rejected | Check role, URL and SSL mode. Start a clean shell without ambient `PG*` variables, including empty ones. |
+| Compare is disabled | Select two captures of the same device with distinct times, earlier first. |
+| PostgreSQL tests show SKIP | Set `NETDOCTOR_TEST_DATABASE_URL` only for a dedicated, disposable test database. |
+
+Explicit configuration paths take priority. The default file is
+`nulltrace/config.json` under the OS user configuration directory, with a
+legacy `netdoctor/config.json` fallback. The `NULLTRACE_` database and token
+variables take precedence over their `NETDOCTOR_` equivalents, even when
+empty. See [the API contract](docs/API.md) for authentication and CSRF rules.
 
 ## Architecture
 
@@ -178,15 +299,33 @@ exports, backups and inventory. Review [security guidance](SECURITY.md),
 [collection](docs/COLLECTION.md) and [discovery boundaries](docs/DISCOVERY.md)
 before any authorized live work.
 
+## Project status and roadmap
+
+The next priority is **installation, startup and recovery**. A first-time
+user should be able to try the demo, enable saved history and return after
+a restart without losing data. Today, a source build and a separate
+PostgreSQL setup are required for persistent history.
+
+The [roadmap](docs/ROADMAP.md) lists the eight proposed milestones and
+their completion criteria. See [release verification](docs/RELEASE.md)
+for the difference between development checks and a reviewed binary
+release. The [changelog](CHANGELOG.md) tracks unreleased work.
+
 ## Test and contribute
 
 ```sh
 go test ./...
 go vet ./...
+npm --prefix web ci
+npm --prefix web run format:check
 npm --prefix web run test:ci
 npm --prefix web run build
 go test -tags dashboard ./...
 ```
+
+For PostgreSQL integration, use a separate, disposable database. Confirm
+that the integration tests report PASS. A skipped test supplies no database
+coverage. See [testing](docs/TESTING.md) for prerequisites.
 
 See [contributing](CONTRIBUTING.md) for browser, lab and formatting checks,
 [testing](docs/TESTING.md) for integration requirements and

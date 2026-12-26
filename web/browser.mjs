@@ -331,6 +331,73 @@ try {
   await see("Two captures are needed. Available snapshots · 0");
   await button("Inventory").click();
   await page.getByText(/This synthetic site has no devices/).waitFor();
+  await button("GNS3").click();
+  await button("Compare Arcade Lab").click();
+  await page.getByText(/5 observed cables/).waitFor();
+  await button("Inspect DIST-01").press("Enter");
+  assert.equal(
+    await page
+      .getByRole("combobox", { name: "Node", exact: true })
+      .inputValue(),
+    "DIST-01",
+  );
+  assert.match(await download("Save review"), /Native VLAN mismatch/);
+  await page.getByLabel("Demo project").selectOption("pair");
+  await page.getByLabel("Synthetic audit").selectOption("mismatch");
+  await page.getByText(/Allowed VLAN sets differ/).waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "Mobile GNS3",
+  );
+  const topology = {
+    nodes: [
+      {
+        node_id: "n",
+        name: "Router",
+        node_type: "qemu",
+        status: "started",
+        properties: { image: "private" },
+      },
+    ],
+    links: [],
+  };
+  const upload = async (data) =>
+    page.getByLabel("GNS3 project file").setInputFiles({
+      name: "lab.gns3",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+  await upload({ name: "Imported lab", topology });
+  await see("Runtime unknown");
+  await upload({});
+  await page.getByRole("alert").waitFor();
+  await see("Imported lab");
+  await page.getByLabel("Recent wiring").selectOption("0");
+  await page.getByRole("heading", { name: "Two-switch lab" }).waitFor();
+  await button("Enlarge").click();
+  await button("Fit map").click();
+  await button("Clear history").click();
+  for (const [key, size, count] of [
+    ["vlan", 7, 5],
+    ["router", 7, 6],
+    ["lan", 3, 2],
+    ["ospf", 7, 7],
+  ]) {
+    await page.getByLabel("Demo project").selectOption(key);
+    await see("GNS3 example · " + size + " nodes · " + count + " cables");
+    assert.equal(
+      await page.getByRole("button", { name: /^Inspect / }).count(),
+      size,
+    );
+    assert.equal(
+      await page.getByText("Planned", { exact: true }).count(),
+      count,
+    );
+  }
+  let reads = 0;
+  const projectID = "aaaaaaaa-1234-4567-89ab-0123456789ab";
   let release;
   const pending = new Promise((resolve) => {
     release = resolve;
@@ -355,6 +422,19 @@ try {
     const req = route.request();
     assert.equal(req.headers().authorization, "Bearer " + "a".repeat(64));
     const path = new URL(req.url()).pathname.slice(8);
+    if (path === "gns3/projects")
+      return route.fulfill({
+        json: [{ name: "Open lab", project_id: projectID, status: "opened" }],
+      });
+    if (path === "gns3/projects/" + projectID)
+      return route.fulfill({
+        json: {
+          nodes: [
+            { ...topology.nodes[0], status: reads++ ? "stopped" : "started" },
+          ],
+          links: [],
+        },
+      });
     if (path === "sites") {
       await pending;
       if (!attempts++)
@@ -496,6 +576,13 @@ try {
   await button("Create site").press("Enter");
   await button("Open inventory →").press("Enter");
   await page.getByText(/No devices in this site yet/).waitFor();
+  await button("GNS3").click();
+  await button("List projects").click();
+  await page.getByLabel("Controller project").selectOption(projectID);
+  await see("started");
+  await button("Refresh wiring").click();
+  await see("stopped");
+  assert.equal(reads, 2);
   emptySite = false;
   await button("Overview").click();
   await button("Refresh data").click();

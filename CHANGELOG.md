@@ -5,6 +5,8 @@
 The initial experimental candidate uses the local build identifier
 `v0.1.0-experimental`. No tag or publication is implied.
 
+- GNS3 project import, optional read-only controller access and saved audit
+  comparisons are available alongside an offline validation scorer.
 - Offline CLI cases exercise IOS-style trunk and neighbor parsing, link
   reconciliation and allowed and native VLAN checks.
 - Optional PostgreSQL history supports snapshots, baselines, stored audits

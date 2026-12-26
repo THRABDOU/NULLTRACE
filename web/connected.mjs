@@ -109,6 +109,34 @@ try {
   const report = await (await nextReport).json();
   assert.equal(report.id, job_id);
   assert.equal(report.report.assessment, "FAIL");
+  await button("GNS3").click();
+  const nodes = ["sw-a", "sw-b"].map((name) => ({
+    node_id: name,
+    name,
+    node_type: "qemu",
+  }));
+  const endpoints = nodes.map(({ node_id }) => ({
+    node_id,
+    adapter_number: 0,
+    port_number: 1,
+    label: { text: "Gi1/0/1" },
+  }));
+  await page.getByLabel("GNS3 project file").setInputFiles({
+    name: "pair.gns3",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        name: "Synthetic pair",
+        topology: { nodes, links: [{ link_id: "wire", nodes: endpoints }] },
+      }),
+    ),
+  });
+  await page.getByLabel("Evidence site").selectOption(site);
+  await page.getByLabel("Saved job").selectOption(source);
+  await page.getByText(/Allowed VLAN sets differ/).waitFor();
+  const review = await download("Save review", ".html");
+  for (const expected of [source, "VLAN-001", "Synthetic pair", "Gi1/0/1"])
+    assert(review.includes(expected), expected);
   if (process.env.SHOTS === "1") {
     await mkdir(output, { recursive: true, mode: 0o700 });
     for (const [name, content] of Object.entries({

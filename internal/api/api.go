@@ -21,12 +21,14 @@ import (
 	"github.com/go-chi/chi/v5"
 	"nulltrace/internal/app"
 	"nulltrace/internal/domain"
+	"nulltrace/internal/gns3"
 	"nulltrace/internal/inventory"
 	"nulltrace/web"
 )
 
 type Server struct {
 	browser    browserLogin
+	controller *gns3.Controller
 	repo       app.Repository
 	ops        *app.Operations
 	host, auth string
@@ -45,6 +47,8 @@ func New(host, token string, repo app.Repository, access app.LiveAccess) (*Serve
 	m.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) { problem(w, 405) })
 	m.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { send(w, 200, map[string]string{"status": "ok"}) })
 	m.Route("/api/v1", func(r chi.Router) {
+		r.Get("/gns3/projects", s.gns3Projects)
+		r.Get("/gns3/projects/{project}", s.gns3Projects)
 		r.Get("/sites", s.catalog)
 		r.Post("/sites", s.catalog)
 		r.Route("/sites/{site}", func(r chi.Router) {

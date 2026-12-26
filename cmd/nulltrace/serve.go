@@ -96,6 +96,9 @@ func serve(args []string, out, stderr io.Writer) int {
 		return fail(e.Error())
 	}
 	defer handler.Close()
+	if e = handler.ConfigureGNS3(os.Getenv("NULLTRACE_GNS3_URL"), os.Getenv("NULLTRACE_GNS3_AUTH")); e != nil {
+		return fail(e.Error())
+	}
 	listener, e := net.Listen("tcp", *addr)
 	if e != nil {
 		return fail("cannot bind local API")

@@ -78,3 +78,12 @@ console.log(
   Object.keys(data.outputs).length,
   "synthetic captures",
 );
+
+// Verify the independent scorer alongside the embedded training dataset.
+if (process.argv.includes("--check")) {
+  for (const args of [
+    ["--test", "scripts/validate.test.mjs"],
+    ["scripts/validate.mjs", "--synthetic"],
+  ])
+    execFileSync(process.execPath, args, { stdio: "inherit" });
+}

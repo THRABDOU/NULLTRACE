@@ -119,3 +119,18 @@ Normal startup permits previews and stored evidence analysis. For a live operati
 Restart the server with `--live-site <site-UUID> --approval <preview-hash>` to enable that exact discovery plan. For collection, additionally supply `--user <user> --known-hosts <verified-file>` and enter the SSH password interactively in the server terminal. The run request must repeat the preview fields with `"authorized":true` and the matching `"approval"` value. One successfully admitted live job consumes the approval. Stop the server at the end of the approved window. No automatic reauthorization or time-window inference occurs. The password stays in server memory until shutdown. Use the existing SSH host-key enrollment procedure.
 
 Invalid input returns 400, missing authentication 401, rejected origin or live authorization 403, unavailable scoped evidence 404, job admission or state conflicts 409, oversized bodies 413, unsupported media 415 and HTTP saturation 429. Error responses omit request data and underlying driver errors. The server bounds concurrent handlers at eight and sets read, write and idle timeouts. Keep the service local. Build with the dashboard tag for the [local browser UI](DASHBOARD.md).
+
+## Optional GNS3 reads
+
+Both routes use the existing authenticated local session. See [controller setup](GNS3.md).
+
+| GET route | Result |
+| --- | --- |
+| `/api/v1/gns3/projects` | Up to 512 project IDs, names and states |
+| `/api/v1/gns3/projects/{uuid}` | A JSON object containing filtered `nodes` and `links` arrays |
+
+No query parameters are accepted. The server uses a fixed controller origin,
+a six-second deadline and a 4 MiB response limit per upstream request.
+A disabled integration returns 503, upstream access denial returns 403,
+and an inaccessible or malformed upstream response returns 502. Controller
+errors and authentication headers stay out of the response.

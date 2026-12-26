@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Building2,
+  FlaskConical,
   ChevronDown,
   Download,
   History,
@@ -34,6 +35,7 @@ import {
   type Catalog,
   type Saved,
 } from "./model";
+import { LabWorkspace } from "./LabWorkspace";
 import { Drawer, Findings, Topology } from "./Evidence";
 import { Scene } from "./Scene";
 import { Guide } from "./Guide";
@@ -106,6 +108,7 @@ async function startDashboard() {
 }
 
 function App({ initial, message }: { initial: string; message: string }) {
+  const [gns3, openLab] = useState(demo && location.hash === "#gns3");
   const [token, connect] = useState(initial);
   const [paused, pause] = useState(() =>
     demo || initial || message ? "" : tabSession(undefined, resumeKey),
@@ -175,6 +178,7 @@ function App({ initial, message }: { initial: string; message: string }) {
       set(undefined);
       choose("");
       go("Overview");
+      openLab(false);
       add(false);
       fail("");
       setBusy(false);
@@ -303,14 +307,24 @@ function App({ initial, message }: { initial: string; message: string }) {
               return (
                 <button
                   key={t}
-                  aria-current={t === tab ? "page" : undefined}
-                  onClick={() => go(t)}
+                  aria-current={!gns3 && t === tab ? "page" : undefined}
+                  onClick={() => {
+                    openLab(false);
+                    go(t);
+                  }}
                 >
                   <Icon />
                   {t}
                 </button>
               );
             })}
+            <button
+              aria-current={gns3 ? "page" : undefined}
+              onClick={() => openLab(true)}
+            >
+              <FlaskConical />
+              GNS3
+            </button>
           </nav>
           <b>● {demo ? "Demo mode" : "Local API"}</b>
           <a
@@ -328,7 +342,15 @@ function App({ initial, message }: { initial: string; message: string }) {
         </div>
       </div>
       <main>
-        {error ? (
+        <div hidden={!gns3}>
+          <LabWorkspace
+            visible={gns3}
+            api={api}
+            demo={demo}
+            sites={sites ?? []}
+          />
+        </div>
+        {gns3 ? null : error ? (
           <p role="alert">
             {error} <button onClick={() => retry(version + 1)}>Retry</button>
           </p>

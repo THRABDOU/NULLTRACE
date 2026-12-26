@@ -1,5 +1,30 @@
 # Engineering decisions
 
+## Bundle only wiring from public projects
+
+Use reviewed, MIT-licensed project extracts with source revisions and
+license text in THIRD_PARTY_NOTICES.md. Run them through the file parser.
+Keep synthetic audits distinct from third-party examples. Offline use
+requires no GitHub connection or appliance downloads.
+
+## Separate GNS3 wiring from diagnostic evidence
+
+Project JSON stays in the browser. A fixed server-side adapter reads
+only project lists, nodes and links. The dashboard cannot supply a
+controller address or credentials. Reuse existing saved reports and
+require reciprocal device and port matches before displaying findings.
+Keep five previous wiring views in memory and export static reviews on
+request. No new database schema or collection permissions are needed.
+
+## Score one observation per case, link and rule
+
+Use an offline Node.js tool with two separate inputs for expected labels
+and observations. Accept only aliases and explicit rule outcomes. Count
+missing observations and unexpected results, reject duplicate keys and
+show unresolved faults alongside conditional recall. Keep the synthetic
+regression baseline separate from independently reviewed field evidence.
+No dependency, database schema or collection changes are needed.
+
 ## Verify each new logical backup in isolation
 
 Run the managed cluster under the existing launcher lock with the dashboard

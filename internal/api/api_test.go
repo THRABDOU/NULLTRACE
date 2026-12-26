@@ -130,3 +130,29 @@ func FuzzSiteBody(f *testing.F) {
 		}
 	})
 }
+
+func TestGNS3Projects(t *testing.T) {
+	s, e := New(host, key, fake{}, app.LiveAccess{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	const path = "/api/v1/gns3/projects"
+	r := request("GET", path, "")
+	r.Header.Del("Authorization")
+	check(t, s, r, 401)
+	check(t, s, request("GET", path, ""), 503)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Basic synthetic-secret" {
+			t.Error("unexpected credential")
+		}
+		w.Write([]byte("[]"))
+	}))
+	defer srv.Close()
+	if e = s.ConfigureGNS3(srv.URL+"/v2", "Basic synthetic-secret"); e != nil {
+		t.Fatal(e)
+	}
+	check(t, s, request("GET", path, ""), 200)
+	check(t, s, request("GET", path+"?url=other", ""), 400)
+	check(t, s, request("GET", path+"/aaaaaaaa-1234-4567-89ab-0123456789ab", ""), 200)
+}

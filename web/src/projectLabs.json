@@ -1,0 +1,646 @@
+{
+  "vlan": {
+    "name": "VLAN and trunking",
+    "topology": {
+      "nodes": [
+        {
+          "name": "SW1",
+          "node_type": "qemu",
+          "x": -780,
+          "y": -330,
+          "node_id": "SW1"
+        },
+        {
+          "name": "SW2",
+          "node_type": "qemu",
+          "x": -405,
+          "y": -330,
+          "node_id": "SW2"
+        },
+        {
+          "name": "PC1",
+          "node_type": "vpcs",
+          "x": -857,
+          "y": -104,
+          "node_id": "PC1"
+        },
+        {
+          "name": "PC2",
+          "node_type": "vpcs",
+          "x": -707,
+          "y": -104,
+          "node_id": "PC2"
+        },
+        {
+          "name": "PC3",
+          "node_type": "vpcs",
+          "x": -482,
+          "y": -104,
+          "node_id": "PC3"
+        },
+        {
+          "name": "PC4",
+          "node_type": "vpcs",
+          "x": -332,
+          "y": -104,
+          "node_id": "PC4"
+        },
+        {
+          "name": "R1",
+          "node_type": "qemu",
+          "x": -630,
+          "y": 120,
+          "node_id": "R1"
+        }
+      ],
+      "links": [
+        {
+          "link_id": "0",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "SW1",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "1",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC2",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "SW1",
+              "adapter_number": 2,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/2"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "2",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "SW1",
+              "adapter_number": 3,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/3"
+              }
+            },
+            {
+              "node_id": "SW2",
+              "adapter_number": 3,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/3"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "3",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC3",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "SW2",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "4",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC4",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "SW2",
+              "adapter_number": 2,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/2"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "router": {
+    "name": "Router on a stick",
+    "topology": {
+      "nodes": [
+        {
+          "name": "L2SW1",
+          "node_type": "qemu",
+          "x": -780,
+          "y": -255,
+          "node_id": "L2SW1"
+        },
+        {
+          "name": "L2SW2",
+          "node_type": "qemu",
+          "x": -330,
+          "y": -255,
+          "node_id": "L2SW2"
+        },
+        {
+          "name": "PC1",
+          "node_type": "vpcs",
+          "x": -857,
+          "y": -29,
+          "node_id": "PC1"
+        },
+        {
+          "name": "PC2",
+          "node_type": "vpcs",
+          "x": -707,
+          "y": -29,
+          "node_id": "PC2"
+        },
+        {
+          "name": "PC3",
+          "node_type": "vpcs",
+          "x": -407,
+          "y": -29,
+          "node_id": "PC3"
+        },
+        {
+          "name": "PC4",
+          "node_type": "vpcs",
+          "x": -257,
+          "y": -29,
+          "node_id": "PC4"
+        },
+        {
+          "name": "R1",
+          "node_type": "dynamips",
+          "x": -555,
+          "y": -330,
+          "node_id": "R1"
+        }
+      ],
+      "links": [
+        {
+          "link_id": "0",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "L2SW1",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "1",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC2",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "L2SW1",
+              "adapter_number": 2,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/2"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "2",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC3",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "L2SW2",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "3",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC4",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "L2SW2",
+              "adapter_number": 2,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/2"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "4",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "L2SW1",
+              "adapter_number": 3,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/3"
+              }
+            },
+            {
+              "node_id": "L2SW2",
+              "adapter_number": 3,
+              "port_number": 0,
+              "label": {
+                "text": "Gi0/3"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "5",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "L2SW1",
+              "adapter_number": 4,
+              "port_number": 0,
+              "label": {
+                "text": "Gi1/0"
+              }
+            },
+            {
+              "node_id": "R1",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "f0/1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "lan": {
+    "name": "Wired LAN",
+    "topology": {
+      "nodes": [
+        {
+          "name": "Switch1",
+          "node_type": "ethernet_switch",
+          "x": -545,
+          "y": -437,
+          "node_id": "Switch1"
+        },
+        {
+          "name": "PC1",
+          "node_type": "vpcs",
+          "x": -409,
+          "y": -281,
+          "node_id": "PC1"
+        },
+        {
+          "name": "PC2",
+          "node_type": "vpcs",
+          "x": -685,
+          "y": -267,
+          "node_id": "PC2"
+        }
+      ],
+      "links": [
+        {
+          "link_id": "0",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "PC1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "1",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC2",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "e1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ospf": {
+    "name": "Redundant OSPF and HSRP",
+    "topology": {
+      "nodes": [
+        {
+          "name": "R2",
+          "node_type": "dynamips",
+          "x": -335,
+          "y": -239,
+          "node_id": "R2"
+        },
+        {
+          "name": "R3",
+          "node_type": "dynamips",
+          "x": -555,
+          "y": -60,
+          "node_id": "R3"
+        },
+        {
+          "name": "R4",
+          "node_type": "dynamips",
+          "x": -108,
+          "y": -56,
+          "node_id": "R4"
+        },
+        {
+          "name": "Switch1",
+          "node_type": "ethernet_switch",
+          "x": -340,
+          "y": 70,
+          "node_id": "Switch1"
+        },
+        {
+          "name": "PC1",
+          "node_type": "vpcs",
+          "x": -508,
+          "y": 162,
+          "node_id": "PC1"
+        },
+        {
+          "name": "PC2",
+          "node_type": "vpcs",
+          "x": -186,
+          "y": 158,
+          "node_id": "PC2"
+        },
+        {
+          "name": "R1",
+          "node_type": "dynamips",
+          "x": -330,
+          "y": -407,
+          "node_id": "R1"
+        }
+      ],
+      "links": [
+        {
+          "link_id": "0",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "R2",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "f0/0"
+              }
+            },
+            {
+              "node_id": "R3",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "f0/0"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "1",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "R2",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "f0/1"
+              }
+            },
+            {
+              "node_id": "R4",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "f0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "2",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "R3",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "f0/1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "3",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC1",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 1,
+              "label": {
+                "text": "e1"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "4",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "PC2",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "e0"
+              }
+            },
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 2,
+              "label": {
+                "text": "e2"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "5",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "Switch1",
+              "adapter_number": 0,
+              "port_number": 3,
+              "label": {
+                "text": "e3"
+              }
+            },
+            {
+              "node_id": "R4",
+              "adapter_number": 0,
+              "port_number": 0,
+              "label": {
+                "text": "f0/0"
+              }
+            }
+          ]
+        },
+        {
+          "link_id": "6",
+          "suspend": false,
+          "nodes": [
+            {
+              "node_id": "R1",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "f1/0"
+              }
+            },
+            {
+              "node_id": "R2",
+              "adapter_number": 1,
+              "port_number": 0,
+              "label": {
+                "text": "f1/0"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

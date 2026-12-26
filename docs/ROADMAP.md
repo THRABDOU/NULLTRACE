@@ -55,10 +55,26 @@ dependency checks. Keep these items open during controlled validation.
 
 ### 4. Controlled validation
 
+**In progress.** The [offline scoring guide](VALIDATION.md) covers the synthetic
+baseline and private label files. Independent field cases remain outstanding.
+
 Use independently labeled, authorized evidence. Document the device model,
 firmware, collection conditions and expected result for each case. Report
 false positives, false negatives and unknowns separately. Restrict support
 claims to the combinations actually verified. See the [validation record](RELEASE.md#authorized-lab-record).
+
+### 4A. GNS3 workspace
+
+[Project import, controller reads and audit comparison](GNS3.md) are
+implemented. Verify authentication, refresh and interface labels on
+authorized controller versions before declaring support.
+
+### 4B. Reproducible virtual labs
+
+The synthetic two-switch layout covers eleven audits. Repeat the cases
+with authorized appliance images and independently recorded expectations.
+Document versions, evidence completeness and discrepancies. Keep physical
+hardware claims separate.
 
 ### 5. Performance and scale
 

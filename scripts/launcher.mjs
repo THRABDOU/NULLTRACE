@@ -532,7 +532,11 @@ async function serve(port, dbPort) {
     binary,
     ["serve", "--open", "--watch-stdin", "--listen", address],
     {
-      env: database("nt_app", keys.app, dbPort),
+      env: {
+        ...database("nt_app", keys.app, dbPort),
+        NULLTRACE_GNS3_URL: process.env.NULLTRACE_GNS3_URL,
+        NULLTRACE_GNS3_AUTH: process.env.NULLTRACE_GNS3_AUTH,
+      },
       stdio: ["pipe", "pipe", "pipe"],
       cwd: home,
     },

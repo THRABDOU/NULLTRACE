@@ -154,6 +154,19 @@ export function client(token: string) {
     });
     if (res.status === 401)
       throw new SessionExpired("Invalid token. Disconnect and reconnect.");
+    if (!res.ok && path.startsWith("gns3/")) {
+      if (res.status === 503)
+        throw Error(
+          "No controller configured. Set NULLTRACE_GNS3_URL and restart, or import a .gns3 file.",
+        );
+      if (res.status === 403)
+        throw Error(
+          "GNS3 refused access. Check the configured controller credentials and project permissions.",
+        );
+      throw Error(
+        "Could not read the GNS3 project. Check the controller address, API version and open project.",
+      );
+    }
     if (!res.ok)
       throw Error(
         (

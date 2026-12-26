@@ -86,6 +86,19 @@ prints, for example `http://127.0.0.1:4173/?demo=1`. Leave the terminal open.
 
 Stop the preview with Ctrl+C. To return later, run `npm --prefix web run demo` again.
 
+## Explore GNS3 labs
+
+Open **GNS3 → Compare Arcade Lab** in the demo, or choose **Two-switch lab**
+and select **Missing VLAN**. Inspect a node, follow its ports and save the
+wiring review as HTML.
+
+The project selector also includes offline GNS3 layouts for VLAN trunking,
+router on a stick, wired LAN and redundant OSPF with HSRP.
+Use **Import .gns3** to read an uncompressed project locally. The connected
+dashboard also supports read-only controller requests and comparison with
+saved audits. See [GNS3 setup and evidence matching](docs/GNS3.md).
+Live controller and appliance compatibility still needs validation.
+
 ## Run a CLI audit
 
 Download and verify the pinned modules, then build a native executable.
@@ -317,7 +330,7 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-**Security and data recovery** work is underway. The launcher can now
+**Milestone 4** covers [controlled validation](docs/VALIDATION.md) and GNS3 labs. The launcher can now
 [create and verify a history backup](docs/LAUNCHER.md#verified-history-backups)
 while stopped. The archive is **unencrypted**. Store a protected copy on a
 separate device. The automated check restores into a temporary database on
@@ -327,7 +340,7 @@ A new local installation offers **Add site** and a link to open the synthetic de
 After creating a site, choose **Open inventory** to register devices.
 An empty or incomplete audit cannot establish that checks passed.
 
-The [roadmap](docs/ROADMAP.md) lists the eight proposed milestones and
+The [roadmap](docs/ROADMAP.md) lists the proposed milestones and
 their completion criteria. See [release verification](docs/RELEASE.md)
 for the difference between development checks and a reviewed binary
 release. The [changelog](CHANGELOG.md) tracks unreleased work.

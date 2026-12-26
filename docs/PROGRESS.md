@@ -1,5 +1,137 @@
 # Progress
 
+## 2026-12-26 GNS3 layouts and compact controls
+
+Updated web/src/LabWorkspace.tsx, style.module.css, projectLabs.json,
+web/browser.mjs, README, THIRD_PARTY_NOTICES.md, GNS3 and DECISIONS.
+Verified four original project files against their Git blob IDs.
+Imported the originals in Chromium and compared 20 endpoint pairs with
+the bundled layouts. All matched. Checked 1366, 1024, 390 and 360 pixel
+widths without page overflow. Chromium, 31 web tests, formatting, vet,
+race tests and the embedded build passed.
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+npm --prefix web run build
+npm --prefix web run test:browser
+npm --prefix web run test:ci
+npm --prefix web run format:check
+(cd web && node --input-type=module <../.cache/ui-check.txt)
+go vet -tags dashboard ./...
+go test -race -tags dashboard ./...
+go build -trimpath -tags dashboard -o .cache/gns-dashboard ./cmd/nulltrace
+```
+
+The one-off import check used local cached files. The browser suite covers
+all four packaged examples. These layouts have no corresponding capture
+data. Live controller and appliance validation remains the next step.
+
+## 2026-12-26 Milestone 4 · GNS3 lab review
+
+Added the fixed read-only adapter and tests in `internal/gns3` and
+`internal/api`, configured through `cmd/nulltrace/serve.go` and
+`scripts/launcher.mjs`. Added `web/src/LabWorkspace.tsx`, `gns3.ts` and
+`gns3.test.ts`, plus navigation, API errors and styles in `main.tsx`,
+`model.ts` and `style.module.css`. Extended `web/browser.mjs` and
+`web/connected.mjs`. Updated README, changelog, API, decisions, roadmap
+and [GNS3 instructions](GNS3.md).
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+gofmt -w internal/gns3/*.go internal/api/{api,api_test,gns3}.go cmd/nulltrace/serve.go
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+npm --prefix web run test:browser
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node scripts/labs.mjs --check
+node --test scripts/{launcher,validate}.test.mjs
+node scripts/validate.mjs --synthetic
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+go build -trimpath -tags dashboard -o .cache/gns-dashboard ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/gns.exe ./cmd/nulltrace
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+git diff --check
+source .tools/pg-env.sh
+bash .cache/timeline.sh
+```
+
+Checks passed locally. 31 web tests, 13 launcher and scoring tests, 11
+synthetic scenarios and 22 scored outcomes including 12 unknowns.
+Chromium covered keyboard navigation, mobile width, imports, failed import
+recovery, history, mocked controller refresh and HTML export. The local
+disposable PostgreSQL 19.0 harness ran the storage tests with
+`NULLTRACE_BROWSER_TEST=1` and a temporary test database. The connected
+test matched an imported pair to a saved VLAN mismatch and exported it.
+The harness shut down with zero remaining sites. Windows was cross-built
+only. Gitleaks reported no matches in text files. Existing screenshots
+are outside the text scan.
+
+Next, validate authorized GNS3 versions and images against independent
+labels. Controller tests used loopback mocks. No live controller,
+appliance or physical switch was verified. Wiring history is tab-local.
+
+## 2026-12-26 Milestone 4 · Grouped offline results
+
+Updated `scripts/validate.mjs`, `scripts/validate.test.mjs`,
+`docs/VALIDATION.md` and `scripts/labs.mjs`. The existing CI command runs both the scorer tests and synthetic baseline through `--check`. Optional case aliases
+separate results by model, firmware and conditions. Cases are grouped after
+matching all rows so a missing result cannot improve a group's coverage.
+Only synthetic checks are configured for hosted CI.
+
+```sh
+source .tools/env.sh
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node scripts/labs.mjs --check
+node --test scripts/validate.test.mjs
+node scripts/validate.mjs --synthetic
+npm --prefix web run format:check
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+git diff --check
+```
+
+Six scorer tests passed. The synthetic baseline still matched all 22
+comparisons. A temporary three-file run using `--cases` returned 0 for a
+match, 1 for a missing result and 2 for a missing case record. No independent
+evidence was available. Next score independently reviewed aliases from an
+authorized case set. Hosted workflow changes await publication.
+
+## 2026-12-26 Milestone 4 · Controlled validation started
+
+Following the Milestone 3 push at `ac1c5bf`, added `scripts/validate.mjs`,
+`scripts/validate.test.mjs` and [the controlled validation guide](VALIDATION.md).
+Updated the roadmap and decisions. Further Milestone 2 and 3 validation is
+deferred at the owner's request.
+
+```sh
+source .tools/env.sh
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node scripts/labs.mjs --check
+node --test scripts/validate.test.mjs
+node scripts/validate.mjs --synthetic
+npm --prefix web run format:check
+go vet -tags dashboard ./...
+go test -count=1 -race -tags dashboard ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+git diff --check
+```
+
+Eleven synthetic scenarios yielded 22 comparisons, including 12 unknowns,
+one exception and nine binary decisions. A no-link scenario was checked
+separately. All expected outcomes matched. Four scorer tests passed.
+Temporary paired JSON files produced exit codes 0, 1 and 2 for matching,
+mismatched and duplicate records respectively. The fixture outputs were
+visible during development. These checks provide no independent evidence
+of hardware accuracy. Next obtain authorized, independently labeled pairs
+and record the model, firmware and evidence conditions privately. No live
+devices were contacted.
+
 ## 2026-12-26 Milestone 3 · Session revocation and verified backups
 
 Deferred remaining Milestone 2 validation at the owner's request. Changed

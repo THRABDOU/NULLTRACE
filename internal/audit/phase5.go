@@ -6,7 +6,15 @@ import (
 	"time"
 )
 
-func EvaluateNative(ctx context.Context, devices []domain.Device, g domain.Graph, _ []domain.Exception) ([]domain.Finding, error) {
+func EvaluateNative(ctx context.Context, devices []domain.Device, g domain.Graph, exceptions []domain.Exception) ([]domain.Finding, error) {
+	index, err := indexDevices(ctx, devices)
+	if err != nil {
+		return nil, err
+	}
+	return evaluateNative(ctx, index, g, exceptions)
+}
+
+func evaluateNative(ctx context.Context, devices deviceIndex, g domain.Graph, _ []domain.Exception) ([]domain.Finding, error) {
 	var findings []domain.Finding
 	for _, l := range g.Links {
 		if err := ctx.Err(); err != nil {

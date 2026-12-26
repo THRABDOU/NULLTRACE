@@ -17,6 +17,14 @@ const VLANRuleVersion = "1"
 // not manufacture links when neighbor evidence is missing. Callers must expose
 // empty/incomplete topology rather than interpreting an empty result as PASS.
 func EvaluateVLAN001(ctx context.Context, devices []domain.Device, graph domain.Graph, exceptions []domain.Exception) ([]domain.Finding, error) {
+	index, err := indexDevices(ctx, devices)
+	if err != nil {
+		return nil, err
+	}
+	return evaluateVLAN001(ctx, index, graph, exceptions)
+}
+
+func evaluateVLAN001(ctx context.Context, devices deviceIndex, graph domain.Graph, exceptions []domain.Exception) ([]domain.Finding, error) {
 	findings := make([]domain.Finding, 0, len(graph.Links))
 	for _, link := range graph.Links {
 		if err := ctx.Err(); err != nil {
@@ -62,9 +70,9 @@ func EvaluateVLAN001(ctx context.Context, devices []domain.Device, graph domain.
 	return findings, ctx.Err()
 }
 
-func trunk(devices []domain.Device, endpoint domain.Endpoint) (domain.Interface, bool) {
-	for _, d := range devices {
-		if d.ID != endpoint.DeviceID || d.Trunks.Completeness != domain.Complete {
+func trunk(devices deviceIndex, endpoint domain.Endpoint) (domain.Interface, bool) {
+	for _, d := range devices[endpoint.DeviceID] {
+		if d.Trunks.Completeness != domain.Complete {
 			continue
 		}
 		for _, port := range d.Interfaces {
@@ -84,11 +92,11 @@ func trunk(devices []domain.Device, endpoint domain.Endpoint) (domain.Interface,
 	return domain.Interface{}, false
 }
 
-func linkEvidenceValid(link domain.Link, devices []domain.Device) bool {
+func linkEvidenceValid(link domain.Link, devices deviceIndex) bool {
 	for _, endpoint := range []domain.Endpoint{link.A, link.B} {
 		found := false
-		for _, d := range devices {
-			if d.ID != endpoint.DeviceID || d.NeighborObservation.Completeness != domain.Complete || d.NeighborObservation.ID == "" {
+		for _, d := range devices[endpoint.DeviceID] {
+			if d.NeighborObservation.Completeness != domain.Complete || d.NeighborObservation.ID == "" {
 				continue
 			}
 			for _, ref := range link.Evidence {

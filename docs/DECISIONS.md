@@ -1,5 +1,23 @@
 # Engineering decisions
 
+## Keep performance tests repeatable and opt-in
+
+Run history growth checks on disposable loopback databases. Use fresh
+processes for Linux high-water memory measurements and synthetic local
+responses for desktop interactions. Assert outcomes and counts while
+reporting host-dependent timings separately. Cache layout by node list
+and wiring comparisons by lab, mapping and audit so inspector selection
+can reuse both calculations.
+
+## Index device evidence once per audit
+
+The offline CPU profile showed repeated full inventory scans while
+resolving endpoints. Build a per-evaluation index shared by both VLAN
+rules. Preserve duplicate IDs in input order and apply the existing
+evidence checks to every candidate. Discard the index after each call.
+This trades a small allocation increase for faster large audits. Keep
+the public rule functions usable independently. See [measurements](PERFORMANCE.md).
+
 ## Bundle only wiring from public projects
 
 Use reviewed, MIT-licensed project extracts with source revisions and

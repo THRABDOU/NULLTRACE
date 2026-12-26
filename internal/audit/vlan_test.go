@@ -94,3 +94,19 @@ func TestCompiledRegistry(t *testing.T) {
 		t.Fatal("duplicate finding identity accepted")
 	}
 }
+
+func TestIndexedEvidencePreservesDuplicateOrder(t *testing.T) {
+	devices, graph := model([]uint16{1}, []uint16{1})
+	duplicate := devices[0]
+	duplicate.Interfaces = append([]domain.Interface(nil), duplicate.Interfaces...)
+	duplicate.Interfaces[0].AllowedVLANs = []uint16{2}
+	duplicate.NeighborObservation.Completeness = domain.Missing
+	devices = append(devices, duplicate)
+	for _, want := range []domain.Outcome{domain.Pass, domain.Fail} {
+		findings, err := Evaluate(t.Context(), devices, graph, nil)
+		if err != nil || len(findings) != 2 || findings[0].Outcome != want {
+			t.Fatalf("want %s, got %v (%v)", want, findings, err)
+		}
+		devices[0], devices[2] = devices[2], devices[0]
+	}
+}

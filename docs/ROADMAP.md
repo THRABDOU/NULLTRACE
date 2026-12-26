@@ -1,8 +1,8 @@
 # NULLTRACE roadmap
 
-The next goal is a reliable first run on a clean Windows or Linux machine.
-A new operator should be able to explore a synthetic case, start local
-history, close the application and return to the same records.
+The next goal is optional, read-only collaboration on a trusted LAN.
+The desktop operator chooses what to share, approves each viewer and
+can end access immediately. Packaging follows Team View.
 
 [Start from source](../README.md#install-from-source) · [Test guide](TESTING.md) · [Release checklist](RELEASE.md)
 
@@ -78,24 +78,46 @@ hardware claims separate.
 
 ### 5. Performance and scale
 
+**Local synthetic baseline complete.** [Measurements and reproduction](PERFORMANCE.md)
+cover parsing, paired switches, rings with partial evidence, peak memory,
+worker throughput, cancellation, PostgreSQL growth and desktop browser
+interactions. See [milestone tests](TESTING.md#milestone-tests).
+
 Benchmark increasing synthetic inventories and history sizes. Record the
 hardware, dataset, concurrency, elapsed time, memory use and database growth.
 Measure dashboard responsiveness and cancellation latency. Publish operating
 limits only after repeatable measurements.
 
-### 6. Packaging and distribution
+### 6. Team View and QR sharing
+
+**Planned.** Keep the operator dashboard and its API on loopback. Start a
+separate HTTPS viewer service only on explicit request, with a trusted
+certificate and a selected LAN address. Keep pairing local and accountless.
+
+1. Define the read-only data available for a single selected investigation.
+   Show a preview of redacted topology, GNS3 wiring, VLAN findings and
+   progress. Exclude credentials, device addresses, raw captures and controls.
+2. Generate short-lived, single-use invitations locally. Offer both a QR
+   code and a copyable link. Require operator approval for each viewer.
+3. Stream updates to approved viewers. Show a persistent sharing indicator,
+   active viewer count, expiry, individual revocation and a stop action.
+4. Verify expiry, replay rejection, session isolation, disconnect and
+   revocation during live updates. Test desktop and narrow browsers on
+   an authorized LAN. Confirm no listener remains after stopping.
+
+### 7. Packaging and distribution
 
 Test Windows and Linux packages on clean machines without development
 toolchains. Check the executable, licenses, notices, checksums and rollback
 procedure. Verify the local demo and persistent dashboard independently.
 
-### 7. Release documentation and CI
+### 8. Release documentation and CI
 
 Rehearse the installation instructions from a fresh checkout. Review
 troubleshooting, screenshots, compatibility and known limitations. Verify
 Windows, Linux and PostgreSQL jobs against the exact release candidate.
 
-### 8. Experimental release
+### 9. Experimental release
 
 Review the [release checklist](RELEASE.md), unresolved risks and test
 evidence with the owner. Obtain explicit approval for the revision,

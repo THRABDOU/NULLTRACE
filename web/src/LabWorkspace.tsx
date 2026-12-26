@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Cable,
   ChevronRight,
@@ -100,7 +100,7 @@ function Diagram({
   selected: string;
   pick: (id: string) => void;
 }) {
-  const { points, h } = layout(lab.nodes);
+  const { points, h } = useMemo(() => layout(lab.nodes), [lab.nodes]);
   const [zoom, setZoom] = useState(false);
   return (
     <div
@@ -302,7 +302,10 @@ export function LabWorkspace({ visible, api, demo, sites }: Props) {
   }
   const chosen = lab?.nodes.find((n) => n.id === selected) ?? lab?.nodes[0];
   const names = new Map(lab?.nodes.map((n) => [n.id, n.name]));
-  const { rows, extra } = reviewWiring(lab?.links ?? [], map, audit?.report);
+  const { rows, extra } = useMemo(
+    () => reviewWiring(lab?.links ?? [], map, audit?.report),
+    [lab, map, audit],
+  );
   const review = useRef<HTMLDivElement>(null);
   if (!visible) return null;
   return (

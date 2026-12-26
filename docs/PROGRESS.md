@@ -1,5 +1,93 @@
 # Progress
 
+## 2026-12-26 Milestone 5 · Local performance baseline complete
+
+Extended `internal/app/scale_test.go` with parser and ring workloads.
+Added `internal/app/peak_linux_test.go`, `internal/storage/scale_test.go`,
+`scripts/history-scale.sh`, `web/scale.mjs` and the web package scale
+command. Cached layout and wiring calculations in `web/src/LabWorkspace.tsx`.
+Updated README, TESTING, ROADMAP, PERFORMANCE and DECISIONS.
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+go test ./internal/app -run TestScale
+go test -c -o .cache/m5-peak ./internal/app
+for n in 16 64 256 1024; do
+  for run in 1 2 3; do NULLTRACE_PEAK_DEVICES=$n .cache/m5-peak -test.run='^TestAuditPeakRSS$' -test.v; done
+done
+go test ./internal/app -run='^$' -bench='Benchmark(ParseSwitch|RingAudit)$' -benchmem -benchtime=500ms -count=3
+npm --prefix web run format:check
+npm --prefix web run build
+for i in 1 2 3; do npm --prefix web run test:scale; done
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node --test scripts/launcher.test.mjs
+node scripts/labs.mjs --check
+npm --prefix web run test:ci
+npm --prefix web run test:browser
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+go build -trimpath -tags dashboard -o .cache/m5-dashboard ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/m5-dashboard.exe ./cmd/nulltrace
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+source .tools/pg-env.sh
+bash .cache/timeline.sh
+export NULLTRACE_PG_BIN="$PGBIN"
+unset PGBIN
+for i in 1 2 3; do bash scripts/history-scale.sh; done
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+git diff --check
+```
+
+Local checks passed. The connected Chromium run used PostgreSQL 19 and
+left zero sites. The separately enabled scale test passed on three fresh
+clusters, each reaching 1,000 jobs and 2,000 snapshots. The partial ring
+returned 512 unknown results. Windows was cross-built only. See
+[performance results](PERFORMANCE.md) for medians, units, inputs and
+limitations. No live network, hardware or appliance tests were performed.
+
+The owner selected Team View and QR sharing for Milestone 6. Updated
+the README and roadmap. Packaging, release verification and experimental
+release now follow as Milestones 7–9. No release artifacts are included.
+
+## 2026-12-26 Milestone 5 · Offline audit and worker baseline
+
+Added benchmarks in `internal/app/scale_test.go` and
+`internal/jobs/scale_test.go`. Updated `internal/audit/engine.go`,
+`vlan.go`, `phase5.go` and `vlan_test.go` to index evidence once per
+evaluation and test duplicate ordering. Updated ROADMAP, DECISIONS and
+[PERFORMANCE](PERFORMANCE.md) with the environment and measurements.
+
+```sh
+source .tools/env.sh
+go test ./internal/app ./internal/jobs -run='^$' -bench='Benchmark(OfflineAudit|SyntheticBatch|CancelBatch)$' -benchmem -benchtime=500ms -count=3
+go test ./internal/app -run='^$' -bench='BenchmarkOfflineAudit/devices=1024$' -benchtime=3s -cpuprofile=.cache/m5.prof -o .cache/m5.test
+go tool pprof -top -nodecount=8 .cache/m5.test .cache/m5.prof
+go test ./internal/app -run='^$' -bench=BenchmarkOfflineAudit -benchmem -benchtime=500ms -count=3
+go test -race ./internal/app ./internal/jobs -run=TestScaleInventory -bench='Benchmark(CancelBatch|SyntheticBatch)$' -benchtime=1x
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node scripts/labs.mjs --check
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+go build -trimpath -tags dashboard -o .cache/m5-dashboard ./cmd/nulltrace
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+git diff --check
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/m5-dashboard.exe ./cmd/nulltrace
+source .tools/pg-env.sh
+bash .cache/timeline.sh
+```
+
+The first benchmark and profile preceded the index. The 1,024-device
+median dropped from 64.726 to 7.442 ms. Allocations rose by 3.4% in
+bytes per audit. The local checks passed, including exact comparisons
+against eleven training reports, a Windows cross-build and the connected
+Chromium run with disposable PostgreSQL 19. The worker measurements simulate
+delay without network access. No device limits have been established.
+
+Milestone 4 was published through 03180e0. Its browser follow-up passed
+twice locally. One additional repeat was interrupted with exit 143.
+Next, measure disposable PostgreSQL history growth and dashboard latency.
+
 ## 2026-12-26 Milestone 4 · Browser retry timing
 
 The hosted Linux browser check for 7c34e21 lost the retry button when
@@ -8,7 +96,8 @@ now starts polling on report retry. Returning from GNS3 already reloads
 the workspace. Exercise manual refresh after the retry succeeds.
 Local `npm --prefix web run format:check` and
 `npm --prefix web run test:browser` passed with cached Chromium.
-The hosted rerun is pending. No production behavior changed.
+The [hosted rerun](https://github.com/THRABDOU/NULLTRACE/actions/runs/52011385791)
+passed on Linux, Windows and PostgreSQL. No production behavior changed.
 
 ## 2026-12-26 GNS3 layouts and compact controls
 

@@ -19,7 +19,7 @@ remain unverified.
 
 ![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
 
-[Phone layout](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
+[Narrow window preview](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
 
 ## Install from source
 
@@ -330,7 +330,15 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-**Milestone 4** covers [controlled validation](docs/VALIDATION.md) and GNS3 labs. The launcher can now
+**Milestone 5** completed the [local performance baseline](docs/PERFORMANCE.md).
+The [milestone test guide](docs/TESTING.md#milestone-tests) covers setup,
+recovery, dashboard behavior, validation and scale. Independent evidence
+and live GNS3 appliance checks remain open under [controlled validation](docs/VALIDATION.md).
+
+**Next up** is [Team View and QR sharing](docs/ROADMAP.md#6-team-view-and-qr-sharing).
+The current dashboard remains local to the operator’s computer.
+
+The launcher can
 [create and verify a history backup](docs/LAUNCHER.md#verified-history-backups)
 while stopped. The archive is **unencrypted**. Store a protected copy on a
 separate device. The automated check restores into a temporary database on

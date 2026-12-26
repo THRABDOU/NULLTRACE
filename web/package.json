@@ -11,7 +11,8 @@
     "build": "npm run typecheck && vite build && node notices.mjs",
     "demo": "vite preview --host 127.0.0.1 --open /?demo=1",
     "test:ci": "vitest run",
-    "test:browser": "node browser.mjs"
+    "test:browser": "node browser.mjs",
+    "test:scale": "node scale.mjs"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.3.1",

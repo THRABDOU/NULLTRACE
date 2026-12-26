@@ -1,4 +1,42 @@
-# Testing through Phase 8 preparation
+# Testing NULLTRACE
+
+## Milestone tests
+
+Use this table to select checks for a change. Each row lists the behavior
+to verify and the remaining limits. The [progress journal](PROGRESS.md)
+records which checks ran on each revision.
+
+| Milestone | Run | What a passing result establishes |
+| --- | --- | --- |
+| 1 · Installation and startup | `node --test scripts/launcher.test.mjs` and [desktop upgrades](#desktop-upgrade-checks) | Bad settings, occupied ports and incompatible databases leave history intact. A disposable installation survives an upgrade and restart. |
+| 2 · Usability | `npm --prefix web run test:ci` and `npm --prefix web run test:browser` | Demo navigation, keyboard focus, narrow windows, partial results, retry, cancellation and HTML downloads work in the tested browser. |
+| 3 · Security and recovery | `go test -race -tags dashboard ./internal/api ./cmd/nulltrace`, [connected browser](#connected-dashboard-integration) and desktop upgrades | Authentication, disconnect, grant checks and same-host backup verification work on the tested setup. Fresh-machine recovery needs its own rehearsal. |
+| 4 · Validation | `node scripts/labs.mjs --check` after the native build | Eleven synthetic scenarios match the embedded training reports. The scorer checks 22 outcomes, including unknowns. See [independent scoring](VALIDATION.md). |
+| 4A · GNS3 workspace | `go test ./internal/gns3 ./internal/api` and both web test commands | Mock controllers, local import, refresh, malformed input and evidence matching work. |
+| 4B · Virtual labs | Browser checks, the connected test and [GNS3 lab walkthrough](GNS3.md) | The four offline layouts, synthetic comparisons and saved audit export work. Live appliance compatibility is unverified. |
+| 5 · Performance and scale | [Benchmark commands and results](PERFORMANCE.md) | Inventory, parser, worker, browser, memory and PostgreSQL measurements include correctness checks. Timings depend on the host. |
+
+### Local regression suite
+
+Install dependencies as in the [README](../README.md#install-from-source).
+Use a Chromium installation via `CHROME_PATH` or the Playwright browser
+cache. Run from the repository root. On Windows use `bin/nulltrace.exe`
+for the CLI output and run the race suite with a supported toolchain.
+
+```sh
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+node --test scripts/launcher.test.mjs
+node scripts/labs.mjs --check
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+npm --prefix web run test:browser
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+```
+
+Opt in to the PostgreSQL and scale runs separately. A skipped integration
+test means the corresponding behavior still needs verification.
 
 See [release verification](RELEASE.md) for packaging and scans. Both matrix
 jobs now exercise the host binary from the same staging script. Compare
@@ -122,8 +160,7 @@ go test ./internal/config -run=^$ -fuzz=FuzzDecode -fuzztime=10s -parallel=2
 ```
 
 CI repeats tests, native builds and executable smoke checks on Windows/Linux;
-Linux additionally runs race and fuzz checks. No hosted CI pass is claimed until
-the workflow actually runs on a private remote. See `PROGRESS.md` for actual runs.
+Linux additionally runs race and fuzz checks. See [progress](PROGRESS.md) for revision-specific hosted results.
 
 To check Linux compilation from Windows PowerShell, temporarily set `GOOS=linux`,
 `GOARCH=amd64`, `CGO_ENABLED=0` in that shell and run:
@@ -137,10 +174,6 @@ go test -c -o bin/cli-linux-amd64.test ./cmd/nulltrace
 Restore previous environment values afterwards (or close that shell). Do not run
 `go test ./...` with Linux targets on a Windows host: it cannot execute ELF tests.
 Cross-compiled binaries are not evidence of Linux runtime or networking behavior.
-
-Phase 1 adds parser/scenario fixtures; future milestones add transport doubles, separate-DB
-integration, HTTP tests and authorized native-Linux lab validation as required by
-the master plan. No later gate is claimed.
 
 ## Phase 1 acceptance and parser checks
 
@@ -189,11 +222,6 @@ See [controlled validation](PHASE4_VALIDATION.md) for the original phase results
 
 
 ## Connected dashboard integration
-
-**Development preview.** This test requires `internal/storage/dashboard_test.go`
-and `web/connected.mjs` from the desktop development build. On the current
-public revision, run the [database integration tests](HISTORY.md#integration-tests)
-instead. A message that no tests ran does not validate the connected UI.
 
 This opt-in test runs the embedded Go server on a temporary loopback port
 with a fresh token and a one-time launch code. It verifies automatic login,

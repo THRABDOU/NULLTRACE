@@ -1,5 +1,65 @@
 # Progress
 
+## 2026-12-26 Milestone 1 · Network-enabled verification
+
+After restoring network access, all six launcher tests, the uncached Go
+race suite, 16 web tests, formatting and the source secret scan passed.
+The [previous workflow](https://github.com/THRABDOU/NULLTRACE/actions/runs/49368723300)
+passed on Ubuntu and PostgreSQL. Windows stopped at the PowerShell Node.js 24 minimum before running
+the launcher tests. Pinned Node.js 26.15.0 in both baseline jobs using
+actions/setup-node v6.5.0. Native validation is pending.
+
+From clean source exports, the Linux lifecycle test upgraded the launcher
+from `b0dafc9` to the working tree on PostgreSQL 18.7 and 19.0 separately.
+Both retained a saved job and site through update, restart, recovery with
+only the database running, uninstall and reinstall. The browser opener
+was a test stub. Each run used a fresh temporary store and cached packages.
+
+```sh
+source .tools/env.sh
+node --test scripts/launcher.test.mjs
+go test -race -count=1 -tags dashboard ./...
+npm --prefix web run format:check
+npm --prefix web run test:ci
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+# From the current export with NULLTRACE_PG_BIN set for each installation
+node scripts/launcher-lifecycle.mjs ../previous
+```
+
+## 2026-12-26 Milestone 1 · Diagnostics and upgrade tests
+
+Updated both launcher wrappers, `scripts/launcher.mjs` and
+`scripts/launcher.test.mjs` for grouped diagnostics, version checks and
+permission errors. Added `scripts/upgrade-history.mjs` and
+`scripts/launcher-lifecycle.mjs`, extended `.github/workflows/ci.yml`
+and updated the launcher, testing and decision guides.
+
+The three SQL runs preserved a synthetic site, job report and incident on
+PostgreSQL 17.12, 18.7 and 19.0. A mixed 18/19 tools directory was rejected.
+Both new diagnostic tests, formatting, vet, cross-compilation, configuration
+fuzzing and the restricted race run passed.
+
+```sh
+source .tools/env.sh
+NULLTRACE_PG_BIN="$PWD/.tools/pg17sid/usr/lib/postgresql/17/bin" node scripts/upgrade-history.mjs
+NULLTRACE_PG_BIN=/usr/lib/postgresql/18/bin node scripts/upgrade-history.mjs
+(source .tools/pg-env.sh && NULLTRACE_PG_BIN="$PGBIN" node scripts/upgrade-history.mjs)
+node --test --test-isolation=none --test-name-pattern=doctor scripts/launcher.test.mjs
+node web/node_modules/prettier/bin/prettier.cjs --check scripts/*.mjs
+go vet -tags dashboard ./...
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/m1test/dec26.exe ./cmd/nulltrace
+go test -count=1 -race -tags dashboard -skip '^(TestLoopbackHTTP|TestEmbeddedDashboard|TestLoopbackTCPAndHybridInventory|TestSSHCollection|TestSSHFailures)$' ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+git diff --check
+```
+
+The session denied local sockets. `./nulltrace.sh doctor` reported both
+listener restrictions. The full `node --test scripts/launcher.test.mjs`
+and `go test -count=1 -tags dashboard ./...` could not pass here.
+GitHub access was unavailable. Next verify the native Linux and Windows
+workflow results and check browser handoff and profile permissions on a
+Windows desktop. Milestone 1 remains open.
+
 ## 2026-12-14 Milestone 1 · Desktop launcher in progress
 
 Added `nulltrace.sh`, `nulltrace.ps1`, `scripts/launcher.mjs` and

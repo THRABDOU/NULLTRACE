@@ -1,5 +1,13 @@
 # Engineering decisions
 
+## Separate database and launcher upgrade checks
+
+Test historical application schemas in a fresh PostgreSQL single-user
+cluster. Run each migration against saved fixtures and check both SQL
+diagnostics and persisted records. Exercise the native launcher separately
+with the first published launcher commit as a fixed baseline. This keeps
+the upgrade test reproducible even when both revisions ship the same SQL.
+
 ## Private desktop installation
 
 Share lifecycle logic between shell and PowerShell using Node built-ins.

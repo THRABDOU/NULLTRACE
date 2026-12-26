@@ -21,6 +21,22 @@ a system service. On Linux, install `xdg-open` for automatic browser launch.
 Without a command the launcher runs `start`. If shell scripts are unavailable,
 use `node scripts/launcher.mjs help` with the same commands.
 
+## Check your installation
+
+Run `doctor` while NULLTRACE is stopped. It checks Node.js, npm, the local Go
+toolchain, all four PostgreSQL programs, the stored database major version
+and both connected ports. Each failed check includes a suggested fix.
+An occupied port may belong to an existing instance. Run `status` first.
+A permission error means the session restricts local listeners. Try a normal
+desktop terminal before changing port numbers.
+
+For missing dependencies, install [Node.js with npm](https://nodejs.org/en/download/),
+[Go](https://go.dev/dl/) or [PostgreSQL](https://www.postgresql.org/download/).
+For mixed PostgreSQL versions, set `NULLTRACE_PG_BIN` to a single matching
+installation. For example, use `export NULLTRACE_PG_BIN=/usr/lib/postgresql/18/bin`
+on Linux or `$env:NULLTRACE_PG_BIN = 'C:\Program Files\PostgreSQL\18\bin'`
+in PowerShell for a version 18 store. Run `doctor` again after any changes.
+
 ## First session
 
 **Demo** builds the UI and opens [Arcade Lab](http://127.0.0.1:4173/?demo=1).

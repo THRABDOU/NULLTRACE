@@ -5,6 +5,28 @@ jobs now exercise the host binary from the same staging script. Compare
 generated manifests only for equivalent source, tools and inputs. Keep
 the native Linux run, hosted Windows CI and hardware results separate.
 
+## Desktop upgrade checks
+
+Use an isolated checkout with Node.js 24 or newer. Set `NULLTRACE_PG_BIN`
+to the absolute path of a PostgreSQL 17–19 server bin directory.
+
+- Run `node --test scripts/launcher.test.mjs` for launcher safeguards.
+- On Linux, run `node scripts/upgrade-history.mjs` as a regular user. It runs
+  the shipped SQL in a disposable single-user cluster, seeds a site and job
+  at schema 1 and an incident at schema 3, then verifies all three at schema 4.
+- On Windows or Linux, run `node scripts/launcher-lifecycle.mjs ../previous`
+  with a trusted checkout of `b0dafc9` at `../previous`. This builds both
+  revisions, replaces web dependencies in both, opens browser tabs and uses
+  private temporary storage and loopback ports. Windows needs PowerShell 7.
+  The test checks duplicate startup, update, restart, database recovery,
+  migration role login restrictions, uninstall and reinstall.
+
+The two checkouts share schema 4. The SQL test covers changes between schemas.
+The native test covers launcher upgrades. Desktop browser handoff and Windows
+profile access controls still require interactive verification.
+
+## Windows race suite
+
 For the Windows amd64 race suite here, use the verified portable Zig 0.17.1
 compiler and Go 1.27.5 on the process PATH after building the web bundle.
 Use a project path without spaces for these test linker arguments. The first

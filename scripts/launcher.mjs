@@ -1,6 +1,8 @@
 import { fork, spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import {
+  closeSync,
+  openSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -12,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -61,7 +63,15 @@ function bind(options) {
 async function checkPort(name, value) {
   try {
     (await bind({ host, port: value })).close();
-  } catch {
+  } catch (error) {
+    if (["EPERM", "EACCES"].includes(error.code))
+      fail(
+        "Permission denied on " +
+          host +
+          ":" +
+          value +
+          ". Run in a desktop session that allows local listeners.",
+      );
     fail(
       host +
         ":" +
@@ -79,6 +89,12 @@ function run(program, args, options = {}) {
     encoding: "utf8",
     ...options,
   });
+  if (["EACCES", "EPERM"].includes(result.error?.code))
+    fail(
+      "Permission denied while running " +
+        program +
+        ". Check executable permissions and local process restrictions.",
+    );
   if (result.error?.code === "ENOENT")
     fail(
       "Install " + program + " and add it to PATH, then reopen the terminal.",
@@ -106,11 +122,32 @@ function buildWeb() {
   npm(["ci", "--no-audit", "--no-fund"]);
   npm(["run", "build"]);
 }
+// Keep version probes independent of socket-backed child process pipes.
+// Only public tool version output may be written here.
+function versionOf(program, args = ["--version"], options = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "nulltrace-version-"));
+  const output = join(dir, "version");
+  try {
+    const fd = openSync(output, "wx", 0o600);
+    try {
+      run(program, args, {
+        ...options,
+        timeout: 15000,
+        stdio: ["ignore", fd, "inherit"],
+      });
+    } finally {
+      closeSync(fd);
+    }
+    return read(output);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 function requireGo() {
   const required = read(join(root, "go.mod")).match(/^go (\S+)/m)[1];
-  const installed = run("go", ["env", "GOVERSION"]).match(
-    /^go(\d+)\.(\d+)\.(\d+)/,
-  );
+  const installed = versionOf("go", ["env", "GOVERSION"], {
+    env: { ...env, GOTOOLCHAIN: "local" },
+  }).match(/^go(\d+)\.(\d+)\.(\d+)/);
   if (
     !installed ||
     installed
@@ -119,7 +156,60 @@ function requireGo() {
       .join(".")
       .localeCompare(required, "en", { numeric: true }) < 0
   )
-    fail("Install Go " + required + " or newer.");
+    fail("Install Go " + required + " or newer from https://go.dev/dl/.");
+  return installed[0];
+}
+function requireNpm() {
+  const version = versionOf(windows ? "npm.cmd" : "npm", ["--version"], {
+    shell: windows,
+  });
+  if (!/^\d+\.\d+\.\d+/.test(version))
+    fail("Install npm with Node.js from https://nodejs.org/en/download.");
+  return version;
+}
+function checkStore() {
+  if (!existsSync(store) && existsSync(join(home, "installed")))
+    fail(
+      "Missing store. Restore the entire store from backup before starting.",
+    );
+  const tool = postgres();
+  if (existsSync(store)) credentials(store);
+  return tool;
+}
+async function doctor() {
+  const problems = [];
+  async function check(name, inspect) {
+    try {
+      console.log("[OK] " + name + "  " + (await inspect()));
+    } catch (error) {
+      problems.push(name + "  " + error.message);
+    }
+  }
+  await check("Node.js", () => process.version);
+  await check("npm", requireNpm);
+  await check("Go", requireGo);
+  await check("PostgreSQL", () => checkStore()("postgres"));
+  const ports = new Set();
+  for (const [key, fallback] of [
+    ["NULLTRACE_PORT", 8080],
+    ["NULLTRACE_DB_PORT", 55432],
+  ]) {
+    await check(key, async () => {
+      const value = port(key, fallback);
+      if (ports.has(value))
+        fail("Choose different NULLTRACE_PORT and NULLTRACE_DB_PORT values.");
+      ports.add(value);
+      await checkPort(key, value);
+      return host + ":" + value;
+    });
+  }
+  console.log("Data directory " + home);
+  if (problems.length)
+    fail(
+      problems.map((p) => "[Check] " + p).join("\n") +
+        "\nRun doctor again after fixes. The demo needs only Node.js, npm and a free local port.",
+    );
+  console.log("Ready. Run start to open the dashboard.");
 }
 function build() {
   buildWeb();
@@ -183,6 +273,10 @@ function postgres(dir = store) {
         major +
         " store. Restore into a supported version using a logical backup.",
     );
+  if (process.env.NULLTRACE_PG_BIN && !isAbsolute(process.env.NULLTRACE_PG_BIN))
+    fail(
+      "Set NULLTRACE_PG_BIN to the absolute path of your PostgreSQL bin directory.",
+    );
   const paths = process.env.NULLTRACE_PG_BIN
     ? [process.env.NULLTRACE_PG_BIN]
     : [
@@ -193,25 +287,29 @@ function postgres(dir = store) {
             : "/usr/lib/postgresql/" + v + "/bin",
         ),
       ];
-  for (const path of paths) {
+  const programs = ["postgres", "initdb", "pg_ctl", "psql"];
+  for (const path of new Set(paths)) {
     if (!isAbsolute(path)) continue;
     const tool = (name) => join(path, executable(name));
-    if (
-      !["pg_ctl", "postgres", "initdb", "psql"].every((name) =>
-        existsSync(tool(name)),
-      )
-    )
+    if (!programs.every((name) => existsSync(tool(name)))) continue;
+    const versions = programs.map(
+      (name) => versionOf(tool(name)).match(/PostgreSQL\) (\d+)\./)?.[1],
+    );
+    const version = versions[0];
+    if (!versions.every((value) => value === version)) {
+      if (process.env.NULLTRACE_PG_BIN)
+        fail(
+          "Mixed PostgreSQL versions. Set NULLTRACE_PG_BIN to a single matching server installation.",
+        );
       continue;
-    const version = run(tool("postgres"), ["--version"]).match(
-      /PostgreSQL\) (\d+)\./,
-    )?.[1];
+    }
     if (["17", "18", "19"].includes(version) && (!major || version === major))
       return tool;
   }
   fail(
     "Install PostgreSQL " +
       (major ?? "17, 18 or 19") +
-      " server tools and set NULLTRACE_PG_BIN to the matching bin directory. Never edit PG_VERSION.",
+      " server tools (postgres, initdb, pg_ctl, psql) from https://www.postgresql.org/download/ and set NULLTRACE_PG_BIN to the matching bin directory. Never edit PG_VERSION.",
   );
 }
 function ctl(tool, dir, ...args) {
@@ -494,6 +592,10 @@ async function lock() {
     return await bind({ path });
   } catch (error) {
     if (error.code === "EADDRINUSE") return null;
+    if (["EPERM", "EACCES"].includes(error.code))
+      fail(
+        "Cannot acquire the launcher lock. Run in a desktop session that allows local sockets, or run doctor for details.",
+      );
     throw error;
   }
 }
@@ -505,9 +607,14 @@ async function main() {
     );
     return;
   }
+  if (Number(process.versions.node.split(".")[0]) < 24)
+    fail(
+      "Install Node.js 24 or newer with npm from https://nodejs.org/en/download.",
+    );
   if (action === "demo") {
     const demo = port("NULLTRACE_DEMO_PORT", 4173);
     await checkPort("NULLTRACE_DEMO_PORT", demo);
+    requireNpm();
     buildWeb();
     npm(["run", "demo", "--", "--strictPort", "--port", String(demo)]);
     return;
@@ -527,6 +634,7 @@ async function main() {
   )
     fail("Unknown command. Run help for options.");
   checkHome();
+  if (action === "doctor") return doctor();
   let guard = await lock();
   if (!guard) {
     if (!existsSync(running))
@@ -582,31 +690,13 @@ async function main() {
     const dbPort = port("NULLTRACE_DB_PORT", 55432);
     if (webPort === dbPort)
       fail("Choose different NULLTRACE_PORT and NULLTRACE_DB_PORT values.");
-    const tool = postgres();
-    if (existsSync(store)) credentials(store);
-    else if (existsSync(join(home, "installed")))
-      fail(
-        "Missing store. Restore the entire store from backup before starting.",
-      );
+    const tool = checkStore();
     await checkPort("NULLTRACE_PORT", webPort);
     await checkPort("NULLTRACE_DB_PORT", dbPort);
     const buildNeeded = !existsSync(binary) || action === "update";
-    if (buildNeeded || action === "doctor") {
+    if (buildNeeded) {
       requireGo();
-      npm(["--version"]);
-    }
-    if (action === "doctor") {
-      console.log(
-        "Ready. " +
-          tool("postgres") +
-          " matches the local setup. Ports " +
-          webPort +
-          " and " +
-          dbPort +
-          " available. Data directory " +
-          home,
-      );
-      return;
+      requireNpm();
     }
     initializeHome();
     if (buildNeeded) {

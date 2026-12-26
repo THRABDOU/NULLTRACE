@@ -10,7 +10,9 @@ control log and bounded pg_ctl waits. Updated the lifecycle harness to
 preserve startup errors. The workflow and testing guide use the fixed
 supervisor for both Windows application versions. Ubuntu retains the
 original baseline. All six checks passed with `node --test scripts/launcher.test.mjs`.
-Native verification follows on the pushed revision.
+The local Linux lifecycle rerun exposed a missing output check for inherited
+streams in the test harness. After correcting that check,
+`node scripts/launcher-lifecycle.mjs ../previous` passed on PostgreSQL 18.7.
 
 ## 2026-12-26 Milestone 1 · Network-enabled verification
 

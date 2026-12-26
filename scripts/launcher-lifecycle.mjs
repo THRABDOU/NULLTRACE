@@ -56,7 +56,10 @@ function run(command, args, cwd = root, extra = {}) {
   assert.equal(
     result.status,
     0,
-    (result.stdout + result.stderr).replace(/[a-f0-9]{64}/gi, "[redacted]"),
+    ((result.stdout ?? "") + (result.stderr ?? "")).replace(
+      /[a-f0-9]{64}/gi,
+      "[redacted]",
+    ),
   );
   return result.stdout?.trim();
 }

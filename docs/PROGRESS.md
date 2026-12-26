@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-26 Milestone 4 · Browser retry timing
+
+The hosted Linux browser check for 7c34e21 lost the retry button when
+an active job refreshed during the click. In `web/browser.mjs` the mock
+now starts polling on report retry. Returning from GNS3 already reloads
+the workspace. Exercise manual refresh after the retry succeeds.
+Local `npm --prefix web run format:check` and
+`npm --prefix web run test:browser` passed with cached Chromium.
+The hosted rerun is pending. No production behavior changed.
+
 ## 2026-12-26 GNS3 layouts and compact controls
 
 Updated web/src/LabWorkspace.tsx, style.module.css, projectLabs.json,

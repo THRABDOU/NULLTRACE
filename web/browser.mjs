@@ -414,7 +414,7 @@ try {
   }));
   const devices = [];
   let emptySite = true;
-  let state = "running",
+  let state = "canceled",
     cancelCount = 0;
   let attempts = 0,
     missing = true;
@@ -585,12 +585,16 @@ try {
   assert.equal(reads, 2);
   emptySite = false;
   await button("Overview").click();
-  await button("Refresh data").click();
+  // Returning from GNS3 mounts a fresh workspace. Finish the failed read
+  // before enabling the active job and its automatic polling on retry.
   await button("Retry report").waitFor();
+  state = "running";
   missing = false;
   await button("Retry report").click();
   await see("Partial evidence");
   await page.getByText(/Partial evidence cannot confirm a pass/).waitFor();
+  await button("Refresh data").click();
+  await see("Partial evidence");
   await button("Jobs").click();
   await page.getByRole("button", { name: /audit.*running/ }).press("Enter");
   await button("Request cancellation").press("Enter");

@@ -1,5 +1,43 @@
 # Progress
 
+## 2026-12-26 Milestone 2 · Dashboard usability
+
+[Milestone 1 CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/51961383875)
+passed on Windows, Ubuntu and PostgreSQL at ee93a47. Windows used the fixed
+supervisor for the previous application build.
+
+Changed `web/src/main.tsx`, `Work.tsx`, `Evidence.tsx`, `Snapshots.tsx` and
+`style.module.css`, plus `web/browser.mjs`, README and the roadmap.
+An empty site now leads to inventory setup. Empty lists and partial results
+previously looked like unsuccessful searches. Job details retained an old
+running state after cancellation. The snapshot form selected equal times
+when the two newest captures tied, even with an earlier capture available.
+Closing Add site with Escape lost keyboard focus. Browser checks now cover
+each path, including a delayed cancellation and missing source observations.
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+npm --prefix web run build
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run test:browser
+go vet -tags dashboard ./...
+go test -tags dashboard -race -count=1 ./...
+go build -trimpath -tags dashboard -o .cache/m2-dashboard ./cmd/nulltrace
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+(source .tools/pg-env.sh && bash .cache/timeline.sh)
+git diff --check
+```
+
+Passed locally on Linux, including 16 web unit tests, Chromium at 390px
+with reduced motion, offline A4 PDF generation for both HTML exports,
+and a separate connected Chromium run against disposable PostgreSQL 19.
+The browser suite used mocked responses for cancellation and missing
+evidence. The local timeline harness runs the storage integration tests
+with NULLTRACE_BROWSER_TEST enabled. Next verify cancellation with a real
+worker and review printed page breaks. No live devices were contacted.
+
 ## 2026-12-26 Milestone 1 · Windows PostgreSQL startup
 
 [Run 51960255254](https://github.com/THRABDOU/NULLTRACE/actions/runs/51960255254)

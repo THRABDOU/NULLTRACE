@@ -347,7 +347,7 @@ function App({ initial, message }: { initial: string; message: string }) {
                   <ChevronDown />
                 </label>
               )}
-              {!demo && (
+              {!demo && site && (
                 <button onClick={() => add(true)} aria-label="Add site">
                   <Plus />
                 </button>
@@ -375,7 +375,7 @@ function App({ initial, message }: { initial: string; message: string }) {
                   </label>
                   <label>
                     Authorized scopes (comma-separated CIDRs)
-                    <input name="scopes" required />
+                    <input name="scopes" required placeholder="192.0.2.0/24" />
                   </label>
                 </Submit>
               </Drawer>
@@ -386,7 +386,29 @@ function App({ initial, message }: { initial: string; message: string }) {
                 {...{ api, site, tab, go, sites, choose }}
               />
             ) : (
-              <p>No sites available. Add a site to begin.</p>
+              <section className={s.firstSite}>
+                <Building2 aria-hidden="true" />
+                <h2>Set up your first site</h2>
+                <p>
+                  Give the site a name and specify the network ranges you’re
+                  authorized to manage. You can then add devices to its
+                  inventory. Creating a site contacts no devices.
+                </p>
+                <div>
+                  <button className={s.primary} onClick={() => add(true)}>
+                    <Plus />
+                    Add site
+                  </button>
+                  <a
+                    className={s.link}
+                    href="?demo=1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Explore synthetic demo in a new tab ↗
+                  </a>
+                </div>
+              </section>
             )}
           </>
         )}
@@ -735,6 +757,14 @@ function Workspace({
               {selected || jobs.some(readable)
                 ? "Loading report…"
                 : "No saved audit evidence. Link and finding counts are unknown."}
+              {!demo &&
+                !selected &&
+                !jobs.some(readable) &&
+                !devices.length && (
+                  <button className={s.link} onClick={() => go("Inventory")}>
+                    Open inventory →
+                  </button>
+                )}
             </p>
           ) : (
             <>

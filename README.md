@@ -60,7 +60,8 @@ in place of `npm` if PowerShell blocks the npm script.
 The first connected launch builds the dashboard, prepares a private database
 and opens a signed-in tab. Use `restart` to open another signed-in tab.
 See the [launcher guide](docs/LAUNCHER.md) for ports, upgrades, recovery and
-uninstall. Linux has been tested locally. Windows validation is pending.
+uninstall. [Windows and Linux CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/51961383875)
+passed the lifecycle tests. Interactive Windows sign-in remains unverified.
 
 ## Try the dashboard
 
@@ -315,9 +316,10 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-**Installation, startup and recovery** are in progress. The source launcher
-supports a standalone demo and a private PostgreSQL store. Native Windows
-validation and release packaging remain open.
+**Usability and reliability** work is underway. A new local installation
+offers **Add site** and a link to open the synthetic demo separately.
+After creating a site, choose **Open inventory** to register devices.
+An empty or incomplete audit cannot establish that checks passed.
 
 The [roadmap](docs/ROADMAP.md) lists the eight proposed milestones and
 their completion criteria. See [release verification](docs/RELEASE.md)

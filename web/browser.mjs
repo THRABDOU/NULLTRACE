@@ -221,6 +221,23 @@ try {
     "omits newly added VLAN IDs 20, 30",
   ])
     assert(delta.includes(expected), expected);
+  const offline = await browser.newContext({ offline: true });
+  const print = await offline.newPage();
+  await print.emulateMedia({ media: "print" });
+  for (const [html, text] of [
+    [audit, "What to check next"],
+    [delta, "Operational significance"],
+  ]) {
+    await print.setContent(html);
+    await print
+      .getByText(text, { exact: false })
+      .first()
+      .waitFor({ timeout: 5000 });
+    assert.equal(await print.locator("details:not([open])").count(), 0);
+    const pdf = await print.pdf({ format: "A4" });
+    assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+  }
+  await offline.close();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button("Overview").click();
   await button("Play ASCII animation").waitFor();
@@ -312,10 +329,26 @@ try {
     });
   await page.getByLabel("Site", { exact: true }).selectOption("empty");
   await see("Two captures are needed. Available snapshots · 0");
+  await button("Inventory").click();
+  await page.getByText(/This synthetic site has no devices/).waitFor();
   let release;
   const pending = new Promise((resolve) => {
     release = resolve;
   });
+  const snapshots = ["last", "tie", "early"].map((id, i) => ({
+    id,
+    device_id: "switch",
+    observed_at: i === 2 ? "2026-01-01T00:00:00Z" : "2026-01-02T00:00:00Z",
+    source_kind: "synthetic_fixture",
+    complete: i !== 2,
+    schema: "trunks-v2",
+    parser_version: "1",
+    interfaces: null,
+  }));
+  const devices = [];
+  let emptySite = true;
+  let state = "running",
+    cancelCount = 0;
   let attempts = 0,
     missing = true;
   await page.route("**/api/v1/**", async (route) => {
@@ -326,11 +359,57 @@ try {
       await pending;
       if (!attempts++)
         return route.fulfill({ status: 403, json: { error: "private" } });
-      return route.fulfill({ json: [{ id: "s", name: "Test site" }] });
+      if (req.method() === "POST") {
+        assert.deepEqual(req.postDataJSON(), {
+          name: "Test site",
+          scopes: ["192.0.2.0/24"],
+        });
+        return route.fulfill({
+          status: 201,
+          json: { id: "s", name: "Test site" },
+        });
+      }
+      return route.fulfill({ json: [] });
+    }
+    if (emptySite && path.startsWith("sites/s/"))
+      return route.fulfill({ json: [] });
+    if (path === "sites/s/snapshots") return route.fulfill({ json: snapshots });
+    if (path === "sites/s/snapshots/compare") {
+      assert.deepEqual(req.postDataJSON(), { from: "early", to: "last" });
+      return route.fulfill({
+        json: {
+          from: snapshots[2],
+          to: snapshots[0],
+          comparable: false,
+          changes: [],
+        },
+      });
+    }
+    if (path === "jobs/run")
+      return route.fulfill({
+        json: {
+          id: "run",
+          site_id: "s",
+          status: state,
+          cancel_requested: false,
+        },
+      });
+    if (path === "jobs/run/cancel") {
+      assert.equal(req.method(), "POST");
+      cancelCount++;
+
+      return route.fulfill({ status: 202, json: { cancel_requested: true } });
     }
     if (path === "sites/s/jobs")
       return route.fulfill({
         json: [
+          {
+            id: "run",
+            kind: "audit",
+            status: state,
+            created_at: "2026-01-03",
+            source_kind: "synthetic_fixture",
+          },
           {
             id: "tcp",
             kind: "discovery",
@@ -383,8 +462,10 @@ try {
     if (path === "sites/s/devices" && req.method() === "POST") {
       assert.equal(req.headers()["x-netdoctor-csrf"], "1");
       assert.equal(req.postDataJSON().vendor, "unverified");
+      devices.push(req.postDataJSON());
       return route.fulfill({ status: 201, json: {} });
     }
+    if (path === "sites/s/devices") return route.fulfill({ json: devices });
     return route.fulfill({ json: [] });
   });
   await page.goto(url);
@@ -396,9 +477,56 @@ try {
   await page.getByRole("alert").waitFor();
   assert(!(await page.locator("body").innerText()).includes("private"));
   await button("Retry").click();
+  await see("Set up your first site");
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await button("Add site").press("Enter");
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  assert(
+    await button("Add site").evaluate((el) => document.activeElement === el),
+    "Restore focus after closing the drawer",
+  );
+  await button("Add site").press("Enter");
+  await page.getByLabel("Site name").fill("Test site");
+  await page.getByLabel(/Authorized scopes/).fill("192.0.2.0/24");
+  await button("Create site").press("Enter");
+  await button("Open inventory →").press("Enter");
+  await page.getByText(/No devices in this site yet/).waitFor();
+  emptySite = false;
+  await button("Overview").click();
+  await button("Refresh data").click();
   await button("Retry report").waitFor();
   missing = false;
   await button("Retry report").click();
+  await see("Partial evidence");
+  await page.getByText(/Partial evidence cannot confirm a pass/).waitFor();
+  await button("Jobs").click();
+  await page.getByRole("button", { name: /audit.*running/ }).press("Enter");
+  await button("Request cancellation").press("Enter");
+  await page.getByText(/Cancellation requested. Waiting/).waitFor();
+  assert.equal(await button("Request cancellation").count(), 0);
+  state = "canceled";
+  await page
+    .getByRole("dialog")
+    .getByText(/Job canceled/)
+    .waitFor();
+  assert.equal(cancelCount, 1);
+  assert.equal(await button("Request cancellation").count(), 0);
+  await page.keyboard.press("Escape");
+  await button("Snapshots").click();
+  await button("Compare").press("Enter");
+  await see("Comparison unavailable");
+  await see("The earlier capture is incomplete.");
+  await page.getByText("Capture IDs and provenance").click();
+  await page
+    .getByText(/No source observations/)
+    .first()
+    .waitFor();
+  await button("Overview").click();
   await button("Export report").click();
   await page.getByText(/No ICMP ping result/).waitFor();
   await button("Add recorded ping").click();
@@ -430,6 +558,7 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(await page.getByText("Demo mode", { exact: false }).count(), 0);
   await button("Inventory").click();
+  await page.getByText(/No devices in this site yet/).waitFor();
   await button("Add device").click();
   await page.getByLabel("Device ID").fill("test");
   await page.getByLabel("IP address").fill("192.0.2.5");
@@ -438,6 +567,16 @@ try {
     .getByRole("button", { name: "Add device" })
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByText(/192.0.2.5 · port/).waitFor();
+  await page.getByLabel("Search inventory").fill("missing");
+  await button("Clear search").press("Enter");
+  assert(
+    await page
+      .getByLabel("Search inventory")
+      .evaluate((el) => el === document.activeElement),
+  );
+  assert.equal(await page.getByLabel("Search inventory").inputValue(), "");
+  await page.getByText(/192.0.2.5 · port/).waitFor();
   assert.deepEqual(errors, []);
   console.log("Browser checks passed");
 } finally {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Plus, History, Search } from "lucide-react";
 import {
   active,
@@ -59,6 +59,7 @@ export function Inventory({
   refresh,
   jobs,
 }: { devices: Device[]; jobs: Job[] } & Context) {
+  const search = useRef<HTMLInputElement>(null);
   const [query, set] = useState(""),
     [adding, add] = useState(false);
   const results = devices.filter((d) =>
@@ -83,13 +84,35 @@ export function Inventory({
         <label className={s.search}>
           <Search />
           <input
+            ref={search}
             aria-label="Search inventory"
             placeholder="Search inventory"
             value={query}
             onChange={(e) => set(e.target.value)}
           />
         </label>
-        {!results.length && <p>No matching devices.</p>}
+        {!devices.length ? (
+          <p role="status">
+            {demo
+              ? "This synthetic site has no devices. Choose a different training lab to explore its inventory."
+              : "No devices in this site yet. Choose Add device to register an authorized address within the site scope."}
+          </p>
+        ) : (
+          !results.length && (
+            <p role="status">
+              No devices match your search.{" "}
+              <button
+                className={s.link}
+                onClick={() => {
+                  set("");
+                  search.current?.focus();
+                }}
+              >
+                Clear search
+              </button>
+            </p>
+          )
+        )}
         {results.map((d) => (
           <article key={d.id}>
             <strong>
@@ -174,6 +197,9 @@ export function Jobs({
     limitations?: string[];
     cancel_requested?: boolean;
   }>();
+  const listed = jobs.find((j) => j.id === detail?.job.id);
+  const current =
+    detail && active(detail.job) ? (listed ?? detail.job) : detail?.job;
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   async function show(job: Job) {
@@ -185,11 +211,12 @@ export function Jobs({
     wait(true);
     try {
       const result = await api.json<{
+        status: string;
         cancel_requested: boolean;
         discovery?: { checks: Check[]; limitations: string[] };
       }>("jobs/" + job.id + "?site=" + site);
       set({
-        job,
+        job: { ...job, status: result.status ?? job.status },
         ...result.discovery,
         cancel_requested: result.cancel_requested,
       });
@@ -224,10 +251,25 @@ export function Jobs({
           <ChevronRight />
         </button>
       ))}
-      {detail && (
+      {detail && current && (
         <Drawer title="Job details" close={() => set(undefined)}>
           <code>{detail.job.id}</code>
-          <p>{detail.job.status}</p>
+          <p role="status">
+            {current.status === "canceled"
+              ? "Job canceled. Any work completed before cancellation may still be available."
+              : current.status}
+          </p>
+          {readable(current) && (
+            <button
+              className={s.primary}
+              onClick={() => {
+                set(undefined);
+                open(current.id);
+              }}
+            >
+              Open report
+            </button>
+          )}
           {detail.limitations?.map((x) => (
             <p key={x}>{x}</p>
           ))}
@@ -244,9 +286,11 @@ export function Jobs({
             </article>
           ))}
           {!demo &&
-            active(detail.job) &&
+            active(current) &&
             (detail.cancel_requested ? (
-              <p>Cancellation requested</p>
+              <p role="status">
+                Cancellation requested. Waiting for the job to stop.
+              </p>
             ) : (
               <Submit
                 label="Request cancellation"
@@ -256,7 +300,11 @@ export function Jobs({
                     undefined,
                     {},
                   );
-                  set(undefined);
+                  set((previous) =>
+                    previous?.job.id === current.id
+                      ? { ...previous, cancel_requested: true }
+                      : previous,
+                  );
                   refresh();
                 }}
               >

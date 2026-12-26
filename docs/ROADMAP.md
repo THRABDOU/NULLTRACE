@@ -23,9 +23,10 @@ firmware remain [unverified](SUPPORTED_DEVICES.md).
 
 ### 1. Installation, startup and recovery
 
-**In progress.** The [source launcher](LAUNCHER.md) has passed Linux lifecycle
-checks. Native Windows validation remains open. Provide a documented entry point for each supported
-platform. Detect missing prerequisites, occupied ports and incompatible
+The [source launcher](LAUNCHER.md) passed the automated lifecycle checks on
+[Windows and Linux](https://github.com/THRABDOU/NULLTRACE/actions/runs/51961383875).
+Windows used the fixed supervisor for both application versions.
+Interactive Windows sign-in and profile permissions still need review. Detect missing prerequisites, occupied ports and incompatible
 database versions before touching existing data. Let the operator try
 the demo without setting up PostgreSQL.
 
@@ -36,7 +37,7 @@ should explain what happened and how to recover.
 
 ### 2. Usability and reliability
 
-Walk through an empty inventory, a partial audit, a canceled job and a
+**In progress.** Walk through an empty inventory, a partial audit, a canceled job and a
 comparison with missing evidence. Check keyboard navigation, reduced
 motion, narrow screens and offline report printing. Record reproducible
 failures and add a regression test for each fix.

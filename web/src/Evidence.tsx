@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   ChevronRight,
@@ -42,7 +42,7 @@ export function Drawer({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
     return () => el.close();
@@ -539,7 +539,15 @@ export function Findings({ report, expand }: Props) {
           </select>
         )}
       </header>
-      {!items.length && <p>No matching findings.</p>}
+      {!items.length && (
+        <p role="status">
+          {report.findings?.length
+            ? "No findings match this filter."
+            : report.complete
+              ? "This audit recorded no findings."
+              : "No findings were recorded. Partial evidence cannot confirm a pass."}
+        </p>
+      )}
       {items.slice(0, expand ? 4 : undefined).map((f) => {
         const l = link(f);
         const Icon =

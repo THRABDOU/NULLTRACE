@@ -1576,3 +1576,26 @@ nav button[aria-current] {
     }
   }
 }
+
+.firstSite {
+  padding: clamp(20px, 5vw, 52px);
+  background:
+    radial-gradient(ellipse at top right, #09243a, transparent 65%),
+    var(--panel);
+}
+.firstSite > svg {
+  color: var(--accent);
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
+}
+.firstSite > p {
+  margin: 12px 0 24px;
+  max-width: 62ch;
+}
+.firstSite > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}

@@ -346,6 +346,9 @@ function Result({
                 Device {v.device_id} · Snapshot {v.id}
               </code>
               {v.baseline && <p>Baseline · {v.baseline}</p>}
+              {!v.evidence?.length && (
+                <p>No source observations were saved for this capture.</p>
+              )}
               {v.evidence?.map((o) => (
                 <p key={o.id}>
                   {o.id} · {o.command} · {o.completeness} · {utc(o.observed_at)}{" "}
@@ -452,7 +455,12 @@ function Pair({
   site: string;
 }) {
   // The API orders each page by descending observation time.
-  const [from, start] = useState(list[1].id),
+  const [from, start] = useState(
+      () =>
+        list.find(
+          (v) => Date.parse(v.observed_at) < Date.parse(list[0].observed_at),
+        )?.id ?? list[1].id,
+    ),
     [to, end] = useState(list[0].id);
   const [diff, set] = useState<Diff>(),
     [error, fail] = useState(""),

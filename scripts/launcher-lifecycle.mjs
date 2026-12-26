@@ -50,6 +50,7 @@ function run(command, args, cwd = root, extra = {}) {
     env: { ...env, ...extra },
     encoding: "utf8",
     timeout: 300000,
+    ...(command === tool("pg_ctl") ? { stdio: "inherit" } : {}),
   });
   if (result.error) throw result.error;
   assert.equal(
@@ -57,7 +58,7 @@ function run(command, args, cwd = root, extra = {}) {
     0,
     (result.stdout + result.stderr).replace(/[a-f0-9]{64}/gi, "[redacted]"),
   );
-  return result.stdout.trim();
+  return result.stdout?.trim();
 }
 function launch(action, cwd = root) {
   console.log("Checking", action, cwd === root ? "current" : "previous");
@@ -148,10 +149,15 @@ try {
     "Saved history survived update, restart, interruption and reinstall.",
   );
 } finally {
-  launch("stop");
+  try {
+    launch("stop");
+  } catch (error) {
+    console.error("Cleanup failed. Temporary store retained.", error.message);
+    process.exitCode = 1;
+  }
   assert(
     !existsSync(join(cluster, "postmaster.pid")),
     "Database still running. Temporary store retained.",
   );
-  rmSync(temp, { recursive: true, force: true });
+  if (!process.exitCode) rmSync(temp, { recursive: true, force: true });
 }

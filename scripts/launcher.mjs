@@ -313,7 +313,26 @@ function postgres(dir = store) {
   );
 }
 function ctl(tool, dir, ...args) {
-  return run(tool("pg_ctl"), ["-D", join(dir, "cluster"), "-w", ...args]);
+  // A Windows server can inherit pg_ctl's output pipes and prevent EOF
+  // long after pg_ctl exits. Route startup diagnostics to a regular file.
+  const log = join(dir, "control.log");
+  const fd = openSync(log, "a", 0o600);
+  try {
+    run(
+      tool("pg_ctl"),
+      ["-D", join(dir, "cluster"), "-w", "-t", "60", ...args],
+      { stdio: ["ignore", fd, fd], timeout: 75000 },
+    );
+  } catch (error) {
+    fail(
+      error.message +
+        " Check " +
+        log +
+        " and postgres.log in the same directory.",
+    );
+  } finally {
+    closeSync(fd);
+  }
 }
 function startDB(tool, dir, dbPort) {
   ctl(

@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-26 Milestone 1 · Windows PostgreSQL startup
+
+[Run 51960255254](https://github.com/THRABDOU/NULLTRACE/actions/runs/51960255254)
+passed Ubuntu and PostgreSQL. The Node pin fixed the Windows prerequisite
+failure. The baseline launcher then timed out during first startup with
+PostgreSQL still running. Changed `scripts/launcher.mjs` to use a regular
+control log and bounded pg_ctl waits. Updated the lifecycle harness to
+preserve startup errors. The workflow and testing guide use the fixed
+supervisor for both Windows application versions. Ubuntu retains the
+original baseline. All six checks passed with `node --test scripts/launcher.test.mjs`.
+Native verification follows on the pushed revision.
+
 ## 2026-12-26 Milestone 1 · Network-enabled verification
 
 After restoring network access, all six launcher tests, the uncached Go

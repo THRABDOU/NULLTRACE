@@ -21,6 +21,11 @@ to the absolute path of a PostgreSQL 17–19 server bin directory.
   The test checks duplicate startup, update, restart, database recovery,
   migration role login restrictions, uninstall and reinstall.
 
+On Windows, copy the current `scripts/launcher.mjs` into the disposable
+previous checkout before testing. The original supervisor timed out during
+initial database startup in CI. This checks an upgrade from the earlier
+application with the fixed supervisor. Linux uses the unchanged baseline.
+
 The two checkouts share schema 4. The SQL test covers changes between schemas.
 The native test covers launcher upgrades. Desktop browser handoff and Windows
 profile access controls still require interactive verification.

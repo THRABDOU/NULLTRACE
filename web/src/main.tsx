@@ -164,7 +164,10 @@ function App({ initial, message }: { initial: string; message: string }) {
         tabSession(grant, resumeKey);
       } else if (sites) grant = token; // Manual credentials stay in memory only.
     } catch {
-      setNotice("Connection lost. Relaunch NULLTRACE to sign in again.");
+      tabSession("", resumeKey);
+      setNotice(
+        "This tab disconnected, but the server could not confirm revocation. Restart NULLTRACE before sharing this computer.",
+      );
     } finally {
       tabSession("");
       pause(grant);
@@ -212,10 +215,19 @@ function App({ initial, message }: { initial: string; message: string }) {
     if (busy) return;
     setBusy(true);
     tabSession("", resumeKey);
-    if (automatic)
-      await client(paused)
-        .json("session/end", undefined, {})
-        .catch(() => {});
+    tabSession("");
+    pause("");
+    if (automatic) {
+      try {
+        await client(paused).json("session/end", undefined, {});
+      } catch {
+        fail(
+          "This tab forgot its credentials, but the server could not confirm sign-out. Restart NULLTRACE before sharing this computer.",
+        );
+        setBusy(false);
+        return;
+      }
+    }
     location.replace("/");
   }
 

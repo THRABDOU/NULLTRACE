@@ -35,5 +35,17 @@ terminal output and sensitive logs. Do not test on third-party systems.
   Removing the current file alone leaves historical copies. Coordinate
   remediation with the repository owner before any history changes.
 
+## Backup and sign-out precautions
+
+[Verified backups](docs/LAUNCHER.md#verified-history-backups) contain
+sensitive network evidence in an unencrypted archive. Keep both the archive
+and its counts private. Verification checks data at creation time. Restrict
+access to the stored copy, record its origin and restore only trusted files.
+Uninstall leaves the data directory and backups intact.
+
+If the dashboard cannot confirm disconnection or sign-out, restart the
+local server before sharing the machine. Rotate any exposed manual API
+token separately.
+
 See [API protections](docs/API.md), [history retention](docs/HISTORY.md)
 and [release checks](docs/RELEASE.md).

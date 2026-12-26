@@ -140,7 +140,27 @@ try {
   await button("Connect").click();
   await page.getByLabel("Site", { exact: true }).waitFor();
   await page.getByText("Disconnect", { exact: true }).click();
+  const ended = page.waitForResponse(
+    (r) => r.url() === url + "/api/v1/session/end",
+  );
   await button("Sign out").click();
+  assert.equal((await ended).status(), 200);
+  await page.getByLabel("API token").waitFor();
+  assert.equal(
+    await page.evaluate(() => sessionStorage.getItem("nulltrace.reconnect")),
+    null,
+  );
+  // Simulate an offline sign-out without leaving a real pending credential.
+  await page.evaluate(() =>
+    sessionStorage.setItem("nulltrace.reconnect", "a".repeat(64)),
+  );
+  await page.reload();
+  await page.route("**/api/v1/session/end", (route) => route.abort(), {
+    times: 1,
+  });
+  await button("Sign out").click();
+  await page.getByText(/could not confirm sign-out/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Sign out" }).count(), 0);
   await page.getByLabel("API token").waitFor();
   assert.equal(
     await page.evaluate(() => sessionStorage.getItem("nulltrace.reconnect")),

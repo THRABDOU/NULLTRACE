@@ -130,3 +130,16 @@ test("doctor rejects a missing previously installed store", (t) => {
   assert.match(result.output, /Missing store/);
   assert.equal(existsSync(join(home, "store")), false);
 });
+
+test("backup refuses an absent or running store and leaves files intact", (t) => {
+  const { home, run } = setup(t);
+  assert.match(run("backup").output, /No managed history/);
+  assert(!existsSync(home));
+  const cluster = join(home, "store", "cluster");
+  mkdirSync(cluster, { recursive: true, mode: 0o700 });
+  writeFileSync(join(home, "launcher-v1"), "NULLTRACE");
+  const marker = join(cluster, "postmaster.pid");
+  writeFileSync(marker, "placeholder");
+  assert.match(run("backup").output, /Run stop/);
+  assert.equal(readFileSync(marker, "utf8"), "placeholder");
+});

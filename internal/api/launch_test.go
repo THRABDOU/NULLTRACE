@@ -77,7 +77,10 @@ func TestBrowserLogin(t *testing.T) {
 	}
 	check(t, s, post(path, grant), 401)
 	grant = disconnect(result.Session)
+	pending := s.LaunchCode()
 	check(t, s, post(path+"/end", grant), 200)
+	check(t, s, post(path, pending), 401)
+	check(t, s, post(path+"/end", grant), 401)
 	check(t, s, post(path, grant), 401)
 	check(t, s, post("/api/v1/sites", result.Session), 401)
 }

@@ -37,17 +37,21 @@ should explain what happened and how to recover.
 
 ### 2. Usability and reliability
 
-**In progress.** Walk through an empty inventory, a partial audit, a canceled job and a
+**Further validation deferred.** Walk through an empty inventory, a partial audit, a canceled job and a
 comparison with missing evidence. Check keyboard navigation, reduced
 motion, narrow screens and offline report printing. Record reproducible
 failures and add a regression test for each fix.
 
 ### 3. Security and data recovery
 
-Review session revocation, credential handling, role privileges, dependency
-advisories and exported data. Rehearse a backup and restore on a separate
-database and compare saved jobs, snapshots and incidents. Document how
-operators choose a retention period and protect backup copies.
+The launcher now [verifies a logical backup](LAUNCHER.md#verified-history-backups)
+by restoring into a separate database and comparing row counts and content.
+Local checks covered PostgreSQL 18 and 19 on Linux. Desktop grants and
+session revocation were tightened. See [retention guidance](HISTORY.md#choosing-a-retention-period).
+
+**Open work** includes archive encryption, automated recovery on a new host,
+interruption cleanup, Windows permissions, export privacy and scheduled
+dependency checks. Keep these items open during controlled validation.
 
 ### 4. Controlled validation
 

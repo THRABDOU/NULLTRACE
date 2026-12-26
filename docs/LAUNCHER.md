@@ -16,6 +16,7 @@ a system service. On Linux, install `xdg-open` for automatic browser launch.
 | Open a fresh authenticated tab | `./nulltrace.sh restart` | `.\nulltrace.ps1 restart` |
 | Stop the dashboard and database | `./nulltrace.sh stop` | `.\nulltrace.ps1 stop` |
 | Rebuild and start from this checkout | `./nulltrace.sh update` | `.\nulltrace.ps1 update` |
+| Verify a history backup while stopped | `./nulltrace.sh backup` | `.\nulltrace.ps1 backup` |
 | Remove the installed executable | `./nulltrace.sh uninstall` | `.\nulltrace.ps1 uninstall` |
 
 Without a command the launcher runs `start`. If shell scripts are unavailable,
@@ -90,3 +91,35 @@ backup intact and restore a complete compatible copy before rolling back.
 For removal, run `stop` then `uninstall`. The source, build caches, credentials
 and history remain. Run `start` to rebuild against the same store. There is
 no automatic purge.
+
+## Verified history backups
+
+Finish active jobs, run `stop`, then run `./nulltrace.sh backup` on Linux or
+`.\nulltrace.ps1 backup` in PowerShell. Install matching `pg_dump` and
+`pg_restore` alongside the server tools. Allow space for a dump and a
+second database. The command briefly starts the managed database on its
+configured loopback port and stops it again. Run `start` to resume work.
+
+The command supports clean application schema 4. It restores the newly
+generated archive into a temporary database in the same cluster, compares
+ordered row counts and SHA-256 digests across the eight application tables
+and migration ledger, then removes that temporary database. Only a successful
+comparison produces `history.dump` and `counts.json` in a new private
+`backup-*` directory. Treat `history.partial` as incomplete. On interruption,
+run `stop` and inspect the logs. Have an administrator check for a leftover
+`nt_check_*` database before reclaiming space.
+
+**The archive is unencrypted.** It contains inventory and evidence. It
+excludes cluster roles, role passwords, grants and launcher configuration.
+Keep a separate protected copy on another device and preserve your stopped
+profile as well. Keep the previous known-good backup until a replacement
+has been verified. Uninstall preserves backups.
+
+For recovery, use only a trusted archive and an isolated, empty database
+owned by the migration role. An administrator can use
+[pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)
+with `--no-owner --no-privileges --single-transaction` while connected as
+that owner. Reapply [application permissions](SETUP_DATABASE.md#native-postgresql)
+and compare each table count against `counts.json`. Inspect representative
+jobs, snapshots and incidents before switching over. The launcher never
+imports arbitrary archives into the active store.

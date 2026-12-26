@@ -1,5 +1,16 @@
 # Engineering decisions
 
+## Verify each new logical backup in isolation
+
+Run the managed cluster under the existing launcher lock with the dashboard
+stopped. Use the migration role for database objects and a randomly named
+temporary database closed to public connections. Stream ordered JSON rows
+into per-table digests to detect changes without logging records. Publish
+the archive only after comparison and scratch database removal. This
+checks the newly created archive on the source host. Recovery on a clean
+host remains a separate exercise. Preserve previous backups and require an
+explicit retention decision.
+
 ## Separate database and launcher upgrade checks
 
 Test historical application schemas in a fresh PostgreSQL single-user

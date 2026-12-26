@@ -1,5 +1,44 @@
 # Progress
 
+## 2026-12-26 Milestone 3 · Session revocation and verified backups
+
+Deferred remaining Milestone 2 validation at the owner's request. Changed
+`internal/api/launch.go` and its test, `web/src/main.tsx`, `web/connected.mjs`,
+the launcher, launcher tests and lifecycle script. Added `scripts/backup.mjs`.
+Updated README, API, decisions, history, launcher, roadmap and database setup
+guides. No operator profile was changed.
+
+```sh
+source .tools/env.sh
+npm --prefix web audit --json --fetch-retries=1
+.tools/bin/govulncheck -tags dashboard ./...
+go test -race -count=1 ./internal/api
+npm --prefix web run build
+npm --prefix web run format:check
+npm --prefix web run test:ci
+node --test scripts/launcher.test.mjs
+(source .tools/pg-env.sh && bash .cache/timeline.sh)
+go vet -tags dashboard ./...
+go test -race -tags dashboard -count=1 ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+go build -trimpath -tags dashboard -o .cache/m3-dashboard ./cmd/nulltrace
+# Clean working-tree export alongside b0dafc9, with matching server tools
+node scripts/launcher-lifecycle.mjs ../previous
+git diff --check
+```
+
+The npm and Go scans reported no known vulnerabilities. Linux checks passed
+including seven launcher tests, 16 web tests, the connected Chromium test
+with both confirmed and interrupted sign-out, and disposable PostgreSQL
+18.7 and 19.0 upgrade and backup rehearsals. Both verified saved site,
+job, snapshot and incident rows and reduced role permissions. The 19 run
+also checked archive permissions, refusal of group-readable credentials,
+scratch database removal and backup survival after uninstall.
+
+Next review exported fields and Windows file ACLs, exercise clean-host
+recovery and decide how to handle interrupted backup cleanup. Existing
+profiles require an explicit update to receive narrower grants.
+
 ## 2026-12-26 Milestone 2 · Dashboard usability
 
 [Milestone 1 CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/51961383875)

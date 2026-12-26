@@ -59,7 +59,10 @@ Disconnect calls `POST /api/v1/session/disconnect` to revoke the active
 session and return a single-use reconnect credential. That credential
 cannot read site data. Connect exchanges it at `POST /api/v1/session`
 for a fresh session. Sign out calls `POST /api/v1/session/end` to revoke
-the reconnect credential and clears it from the tab.
+the reconnect credential and any pending launch code. The tab clears
+its local credentials even if the request fails. If confirmation fails,
+restart the server before sharing the computer. Manual API tokens remain
+valid on the server until rotated.
 These requests require the exact loopback Origin, JSON body `{}` and
 the same CSRF header as other writes. An unrelated tab cannot request a
 new session without a valid launch code. Server shutdown invalidates all

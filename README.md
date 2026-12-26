@@ -56,6 +56,7 @@ in place of `npm` if PowerShell blocks the npm script.
 | Check Go, PostgreSQL tools and ports | `./nulltrace.sh doctor` | `.\nulltrace.ps1 doctor` |
 | Start with local history | `./nulltrace.sh start` | `.\nulltrace.ps1 start` |
 | Stop the background processes | `./nulltrace.sh stop` | `.\nulltrace.ps1 stop` |
+| [Back up and verify stopped history](docs/LAUNCHER.md#verified-history-backups) | `./nulltrace.sh backup` | `.\nulltrace.ps1 backup` |
 
 The first connected launch builds the dashboard, prepares a private database
 and opens a signed-in tab. Use `restart` to open another signed-in tab.
@@ -316,8 +317,13 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-**Usability and reliability** work is underway. A new local installation
-offers **Add site** and a link to open the synthetic demo separately.
+**Security and data recovery** work is underway. The launcher can now
+[create and verify a history backup](docs/LAUNCHER.md#verified-history-backups)
+while stopped. The archive is **unencrypted**. Store a protected copy on a
+separate device. The automated check restores into a temporary database on
+the same host. Recovery on a fresh machine remains unverified.
+
+A new local installation offers **Add site** and a link to open the synthetic demo separately.
 After creating a site, choose **Open inventory** to register devices.
 An empty or incomplete audit cannot establish that checks passed.
 

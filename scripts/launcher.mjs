@@ -365,13 +365,25 @@ function database(user, password, dbPort) {
 }
 function credentials(dir) {
   let keys;
+  const file = join(dir, "credentials.json");
+  if (!lstatSync(dir).isDirectory())
+    fail("Refusing a linked store. Restore a private store directory.");
+  const info = lstatSync(file);
+  if (
+    !info.isFile() ||
+    info.nlink !== 1 ||
+    (!windows && (info.uid !== process.getuid() || info.mode & 0o077))
+  )
+    fail(
+      "Keep credentials.json in a private, unlinked file owned by your account (Linux mode 600).",
+    );
   try {
-    keys = JSON.parse(read(join(dir, "credentials.json")));
+    keys = JSON.parse(read(file));
   } catch {
     fail("Cannot read database credentials. Restore the store from backup.");
   }
   for (const name of ["admin", "owner", "app"])
-    if (!/^[a-f0-9]{64}$/.test(keys?.[name]))
+    if (typeof keys?.[name] !== "string" || !/^[a-f0-9]{64}$/.test(keys[name]))
       fail(
         "Invalid database credentials file. Restore your store from backup.",
       );
@@ -438,7 +450,15 @@ function migrate(tool, dir, dbPort, first) {
         "-v",
         "ON_ERROR_STOP=1",
       ],
-      { env: { ...env, PGPASSWORD: keys.admin }, input },
+      {
+        env: {
+          ...env,
+          PGPASSWORD: keys.admin,
+          PGREQUIREAUTH: "scram-sha-256",
+          PGSSLMODE: "disable",
+        },
+        input,
+      },
     );
   }
   if (first)
@@ -463,10 +483,16 @@ function migrate(tool, dir, dbPort, first) {
   sql(
     "nulltrace_dev",
     `
+ BEGIN;
  REVOKE ALL ON SCHEMA public FROM PUBLIC;
  GRANT USAGE ON SCHEMA public TO nt_app;
- GRANT SELECT,INSERT,UPDATE,DELETE ON sites,devices,collection_jobs,collections,observations,snapshots,findings TO nt_app;
- GRANT SELECT,INSERT ON incidents TO nt_app;`,
+ REVOKE ALL ON sites,devices,collection_jobs,collections,observations,snapshots,findings,incidents FROM nt_app;
+ GRANT SELECT,INSERT ON sites,devices,collection_jobs,collections,observations,snapshots,findings,incidents TO nt_app;
+ GRANT UPDATE(name) ON sites TO nt_app;
+ GRANT UPDATE(vendor,topology_name) ON devices TO nt_app;
+ GRANT UPDATE(baseline) ON snapshots TO nt_app;
+ GRANT UPDATE(status,started_at,finished_at,cancel_requested,report,discovery),DELETE ON collection_jobs TO nt_app;
+ COMMIT;`,
   );
 }
 function installDB(tool, dbPort) {
@@ -622,7 +648,7 @@ async function main() {
   const action = process.argv[2] ?? "start";
   if (action === "help" || action === "--help") {
     console.log(
-      "NULLTRACE   demo | doctor | start | status | stop | restart | update | uninstall",
+      "NULLTRACE   demo | doctor | start | status | stop | restart | update | backup | uninstall",
     );
     return;
   }
@@ -646,6 +672,7 @@ async function main() {
       "stop",
       "restart",
       "update",
+      "backup",
       "uninstall",
       "worker",
     ].includes(action) ||
@@ -693,6 +720,46 @@ async function main() {
     }
     if (action === "stop") {
       console.log("Launcher stopped. History preserved.");
+      return;
+    }
+    if (action === "backup") {
+      if (!existsSync(store))
+        fail(
+          "No managed history to back up. Start the launcher once to create a store.",
+        );
+      if (existsSync(join(store, "cluster", "postmaster.pid")))
+        fail("Run stop before making a backup.");
+      const tool = checkStore();
+      const major = read(join(store, "cluster", "PG_VERSION"));
+      for (const name of ["pg_dump", "pg_restore"]) {
+        if (
+          !existsSync(tool(name)) ||
+          !versionOf(tool(name)).includes("PostgreSQL) " + major + ".")
+        )
+          fail(
+            "Install " +
+              name +
+              " for PostgreSQL " +
+              major +
+              " in the server bin directory.",
+          );
+      }
+      const dbPort = port("NULLTRACE_DB_PORT", 55432);
+      await checkPort("NULLTRACE_DB_PORT", dbPort);
+      startDB(tool, store, dbPort);
+      try {
+        const { verifiedBackup } = await import("./backup.mjs");
+        await verifiedBackup({
+          tool,
+          run,
+          home,
+          dbPort,
+          admin: credentials(store).admin,
+          env,
+        });
+      } finally {
+        stopDB(tool, store);
+      }
       return;
     }
     if (action === "uninstall") {

@@ -16,6 +16,17 @@ The initial experimental candidate uses the local build identifier
 - NULLTRACE replaces the former NetDoctor identity. Existing configuration
   fallbacks and the API v1 CSRF header are retained.
 
+### Desktop security and recovery
+
+- Added a [verified backup command](docs/LAUNCHER.md#verified-history-backups)
+  for stopped desktop installations. It checks restored rows across nine
+  tables before publishing the archive. Archives require separate protection.
+- Restricted the application role to the table and column permissions used
+  by the current application. Existing desktop profiles receive these grants
+  on `update`. Back up the stopped profile first.
+- Added local credential file checks and a warning when sign-out cannot be
+  confirmed. Successful sign-out also revokes pending launch codes.
+
 ### Documentation and validation
 
 - Added a [roadmap](docs/ROADMAP.md) with acceptance criteria for onboarding,

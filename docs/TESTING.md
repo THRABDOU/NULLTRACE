@@ -19,7 +19,10 @@ to the absolute path of a PostgreSQL 17–19 server bin directory.
   revisions, replaces web dependencies in both, opens browser tabs and uses
   private temporary storage and loopback ports. Windows needs PowerShell 7.
   The test checks duplicate startup, update, restart, database recovery,
-  migration role login restrictions, uninstall and reinstall.
+  migration role login restrictions, uninstall and reinstall. Include matching
+  `pg_dump` and `pg_restore` binaries. The backup step verifies saved synthetic
+  jobs, snapshots and incidents, checks restricted application grants and
+  confirms removal of the temporary database. Linux also checks file modes.
 
 On Windows, copy the current `scripts/launcher.mjs` into the disposable
 previous checkout before testing. The original supervisor timed out during

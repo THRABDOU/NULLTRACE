@@ -1,7 +1,15 @@
 // Native integration check. Use only trusted checkouts and an isolated test runner.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  readdirSync,
+  statSync,
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -122,9 +130,40 @@ try {
   launch("stop", previous);
   launch("update");
   await verify();
+  assert.equal(
+    sql(
+      "SELECT has_table_privilege('nt_app','sites','DELETE') OR has_table_privilege('nt_app','findings','UPDATE') OR has_table_privilege('nt_app','incidents','DELETE') OR has_column_privilege('nt_app','snapshots','payload','UPDATE')",
+    ),
+    "f",
+  );
+  sql(`INSERT INTO devices(id,site_id,inventory_key,address,port,vendor) SELECT gen_random_uuid(),id,'fixture','192.0.2.1',22,'unverified' FROM sites;
+  INSERT INTO collections(id,site_id,job_id,device_id) SELECT gen_random_uuid(),d.site_id,j.id,d.id FROM devices d JOIN collection_jobs j ON j.site_id=d.site_id;
+  INSERT INTO snapshots(id,site_id,collection_id,device_id,observed_at,complete,payload) SELECT gen_random_uuid(),site_id,id,device_id,now(),true,'{"fixture":true}' FROM collections;
+  UPDATE snapshots SET baseline='fixture';
+  INSERT INTO incidents(id,site_id,job_id,kind,reported_start,assessment) SELECT gen_random_uuid(),site_id,id,'slow-network',now(),'{"fixture":true}' FROM collection_jobs;`);
   launch("restart");
   await verify();
   launch("stop");
+  assert.match(launch("backup"), /Verified backup saved/);
+  const backup = join(
+    home,
+    readdirSync(home).find((name) => name.startsWith("backup-")),
+  );
+  const counts = JSON.parse(readFileSync(join(backup, "counts.json"), "utf8"));
+  for (const table of ["sites", "collection_jobs", "snapshots", "incidents"])
+    assert.equal(counts[table], 1);
+  assert(existsSync(join(backup, "history.dump")));
+  if (!win) {
+    assert.equal(statSync(join(backup, "history.dump")).mode & 0o077, 0);
+    const file = join(store, "credentials.json");
+    chmodSync(file, 0o640);
+    try {
+      assert.throws(() => launch("backup"), /Linux mode 600/);
+    } finally {
+      chmodSync(file, 0o600);
+    }
+  }
+  assert(!existsSync(join(cluster, "postmaster.pid")));
   // Reproduce an interrupted supervisor by leaving only the disposable database running.
   run(tool("pg_ctl"), [
     "-D",
@@ -138,8 +177,13 @@ try {
   ]);
   launch("restart");
   await verify();
+  assert.equal(
+    sql("SELECT count(*) FROM pg_database WHERE datname LIKE 'nt_check_%'"),
+    "0",
+  );
   launch("stop");
   launch("uninstall");
+  assert(existsSync(join(backup, "history.dump")));
   assert(
     !existsSync(
       join(home, win ? "nulltrace-dashboard.exe" : "nulltrace-dashboard"),

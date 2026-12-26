@@ -33,9 +33,21 @@ role and migration role rather than giving the application administrative access
 Check `psql --version` after installation. Run `history migrate` with the migration
 owner's URL, then use an application role for ordinary history commands. The app
 role needs CONNECT on the selected database, USAGE on its public schema and
-SELECT/INSERT/UPDATE/DELETE on sites, devices, collection_jobs, collections,
-observations, snapshots and findings. Grant SELECT and INSERT on incidents
-for saved investigations. Derived audits use collection_jobs and findings.
+SELECT and INSERT on sites, devices, collection_jobs, collections,
+observations, snapshots, findings and incidents. Grant DELETE only on
+collection_jobs. Restrict UPDATE to the following columns.
+
+| Table | Columns |
+| --- | --- |
+| sites | name |
+| devices | vendor, topology_name |
+| snapshots | baseline |
+| collection_jobs | status, started_at, finished_at, cancel_requested, report, discovery |
+
+For existing launcher profiles, back up the stopped profile and run
+`update` to replace the old table grants. Manually managed deployments
+must review existing grants and inherited role memberships separately.
+
 Apply all four migrations before granting table privileges. The application
 role needs no access to schema_migrations and no superuser, role creation,
 database creation or schema modification privileges. Set role passwords through

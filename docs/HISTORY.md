@@ -89,3 +89,13 @@ go test -count=1 -v ./internal/storage -run TestPostgresIntegration
 
 Without the test URL, the integration test explicitly skips; a unit-test pass
 alone is not a database gate pass. CI has a separate PostgreSQL service job.
+
+## Choosing a retention period
+
+Record who owns the history, which incident reviews require it and the
+shortest period that covers those reviews and applicable obligations.
+Set a review date for saved jobs, exports and [backups](LAUNCHER.md#verified-history-backups).
+At review, retain required baselines and any records under a hold.
+Remove expired copies separately from the primary database. Keep a
+verified recovery copy for the history you still need. NULLTRACE does
+not schedule retention or delete old backups automatically.

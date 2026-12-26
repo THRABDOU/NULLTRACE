@@ -72,7 +72,8 @@ func (s *Server) browserSession(w http.ResponseWriter, r *http.Request) {
 			problem(w, 401)
 			return
 		}
-		b.session, b.reconnect = "", ""
+		b.session, b.reconnect, b.code = "", "", ""
+		b.until = time.Time{}
 		send(w, 200, struct{}{})
 	case "/api/v1/session":
 		launch := time.Now().Before(b.until) && matches(b.code)

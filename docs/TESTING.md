@@ -16,6 +16,49 @@ records which checks ran on each revision.
 | 4B · Virtual labs | Browser checks, the connected test and [GNS3 lab walkthrough](GNS3.md) | The four offline layouts, synthetic comparisons and saved audit export work. Live appliance compatibility is unverified. |
 | 5 · Performance and scale | [Benchmark commands and results](PERFORMANCE.md) | Inventory, parser, worker, browser, memory and PostgreSQL measurements include correctness checks. Timings depend on the host. |
 
+### Milestone 6 · Team View
+
+Run the local regression suite below and the [connected dashboard test](#connected-dashboard-integration).
+The projection tests cover untrusted strings, unidentified peers, missing
+audits and confirmed matches. Chromium checks redacted HTML on desktop
+and narrow screens. The connected check verifies the VLAN failure remains
+visible while identifiers and command output are excluded.
+
+```sh
+go test -race -count=1 ./internal/team ./internal/api
+```
+
+The default tests use isolated fixtures and loopback TLS. They cover
+authorization, duplicate and malformed data, invalid bindings, scope
+changes, concurrent invitation claims, stale sessions, expiry, missing
+heartbeats, stream updates and revocation.
+
+**Opt-in LAN integration on Linux.** Use an authorized private IPv4 address
+on this machine. Build the dashboard and provide a disposable
+`NETDOCTOR_TEST_DATABASE_URL` and Chromium as described below. With
+Python 3, OpenSSL, Bash and the race toolchain available, substitute the
+approved address for this example.
+
+```sh
+npm --prefix web run build
+bash scripts/team-test.sh 192.168.1.20
+```
+
+This test briefly opens a real LAN port for synthetic data. It creates
+a disposable certificate and scopes trust to the test process and the
+specific public key in an isolated viewer browser. It leaves system trust
+and firewall settings alone. The test verifies QR rendering, link pairing,
+replay rejection, two viewers, a published update after an idle interval,
+individual revocation, stop, operator disconnect and listener shutdown.
+Temporary key material is removed on exit. Confirm that
+`TestConnectedDashboard` passes and the script exits successfully.
+
+For a physical-device check, use an approved certificate trusted on both
+devices. Follow [Team View setup](TEAM_VIEW.md) and scan the invitation
+with a phone. Verify no data before approval, code matching, progress
+updates, revocation and a refused connection after stopping. Record browser
+and OS versions without saving active invitations.
+
 ### Local regression suite
 
 Install dependencies as in the [README](../README.md#install-from-source).

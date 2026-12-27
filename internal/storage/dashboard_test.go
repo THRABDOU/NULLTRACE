@@ -118,13 +118,16 @@ func runConnectedBrowser(t *testing.T, ctx context.Context, db *Store, site, job
 		t.Fatal(err)
 	}
 	defer handler.Close()
+	if os.Getenv("NULLTRACE_TEST_TEAM_PIN") != "" {
+		handler.ConfigureTeam(os.Getenv("NULLTRACE_TEAM_ADDR"), os.Getenv("NULLTRACE_TEAM_CERT"), os.Getenv("NULLTRACE_TEAM_KEY"))
+	}
 	srv.Config.Handler = handler
 	srv.Start()
 	defer srv.Close()
 	cmd := exec.CommandContext(ctx, "node", filepath.Join("..", "..", "web", "connected.mjs"), srv.URL, site, job)
 	code := handler.LaunchCode()
 	cmd.Stdin = strings.NewReader(token + "\n" + code)
-	for _, key := range []string{"PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "USERPROFILE", "LOCALAPPDATA", "CHROME_PATH", "PLAYWRIGHT_BROWSERS_PATH", "SHOTS"} {
+	for _, key := range []string{"PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "USERPROFILE", "LOCALAPPDATA", "CHROME_PATH", "PLAYWRIGHT_BROWSERS_PATH", "SHOTS", "NULLTRACE_TEST_TEAM_PIN"} {
 		if val, ok := os.LookupEnv(key); ok {
 			cmd.Env = append(cmd.Env, key+"="+val)
 		}

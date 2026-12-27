@@ -90,9 +90,10 @@ limits only after repeatable measurements.
 
 ### 6. Team View and QR sharing
 
-**Planned.** Keep the operator dashboard and its API on loopback. Start a
-separate HTTPS viewer service only on explicit request, with a trusted
-certificate and a selected LAN address. Keep pairing local and accountless.
+**Implemented locally.** [Team View](TEAM_VIEW.md) includes redacted
+exports, HTTPS invitations, approval and streamed updates. Same-host LAN
+tests covered two Chromium viewers. A physical phone, independent trust
+stores and native Windows sharing remain unverified.
 
 1. Define the read-only data available for a single selected investigation.
    Show a preview of redacted topology, GNS3 wiring, VLAN findings and

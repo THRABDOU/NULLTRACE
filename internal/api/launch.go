@@ -64,6 +64,7 @@ func (s *Server) browserSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Revoke API access immediately. Only the session exchange can use this grant.
+		s.team.Stop()
 		b.session = ""
 		b.reconnect = randomHex()
 		send(w, 200, map[string]string{"reconnect": b.reconnect})
@@ -72,6 +73,7 @@ func (s *Server) browserSession(w http.ResponseWriter, r *http.Request) {
 			problem(w, 401)
 			return
 		}
+		s.team.Stop()
 		b.session, b.reconnect, b.code = "", "", ""
 		b.until = time.Time{}
 		send(w, 200, struct{}{})

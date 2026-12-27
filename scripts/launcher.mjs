@@ -534,6 +534,9 @@ async function serve(port, dbPort) {
     {
       env: {
         ...database("nt_app", keys.app, dbPort),
+        NULLTRACE_TEAM_ADDR: process.env.NULLTRACE_TEAM_ADDR,
+        NULLTRACE_TEAM_CERT: process.env.NULLTRACE_TEAM_CERT,
+        NULLTRACE_TEAM_KEY: process.env.NULLTRACE_TEAM_KEY,
         NULLTRACE_GNS3_URL: process.env.NULLTRACE_GNS3_URL,
         NULLTRACE_GNS3_AUTH: process.env.NULLTRACE_GNS3_AUTH,
       },

@@ -156,3 +156,23 @@ func TestGNS3Projects(t *testing.T) {
 	check(t, s, request("GET", path+"?url=other", ""), 400)
 	check(t, s, request("GET", path+"/aaaaaaaa-1234-4567-89ab-0123456789ab", ""), 200)
 }
+
+func TestTeamOperatorGate(t *testing.T) {
+	s, err := New(host, key, fake{}, app.LiveAccess{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	const path = "/api/v1/team"
+	const start = `{"action":"start","scope":"site/a","snapshot":{"source":"Audit topology","progress":"Reviewing","evidence":"Recorded audit","nodes":2,"connections":[]}}`
+	check(t, s, request("GET", path, ""), 200)
+	r := request("GET", path, "")
+	r.Header.Del("Authorization")
+	check(t, s, r, 401)
+	r = request("POST", path, start)
+	r.Header.Del("X-NetDoctor-CSRF")
+	check(t, s, r, 403)
+	check(t, s, request("POST", path, start), 503)
+	check(t, s, request("POST", path, strings.Replace(start, `"nodes"`, `"credentials":"example","nodes"`, 1)), 400)
+	check(t, s, request("POST", path, strings.Replace(start, `"nodes"`, `"nodes":3,"nodes"`, 1)), 400)
+}

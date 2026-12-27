@@ -23,12 +23,14 @@ import (
 	"nulltrace/internal/domain"
 	"nulltrace/internal/gns3"
 	"nulltrace/internal/inventory"
+	"nulltrace/internal/team"
 	"nulltrace/web"
 )
 
 type Server struct {
 	browser    browserLogin
 	controller *gns3.Controller
+	team       team.Manager
 	repo       app.Repository
 	ops        *app.Operations
 	host, auth string
@@ -47,6 +49,8 @@ func New(host, token string, repo app.Repository, access app.LiveAccess) (*Serve
 	m.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) { problem(w, 405) })
 	m.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { send(w, 200, map[string]string{"status": "ok"}) })
 	m.Route("/api/v1", func(r chi.Router) {
+		r.Get("/team", s.teamView)
+		r.Post("/team", s.teamView)
 		r.Get("/gns3/projects", s.gns3Projects)
 		r.Get("/gns3/projects/{project}", s.gns3Projects)
 		r.Get("/sites", s.catalog)
@@ -72,7 +76,7 @@ func New(host, token string, repo app.Repository, access app.LiveAccess) (*Serve
 	})
 	return s, nil
 }
-func (s *Server) Close() { s.ops.Close() }
+func (s *Server) Close() { s.team.Stop(); s.ops.Close() }
 func problem(w http.ResponseWriter, status int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

@@ -186,6 +186,25 @@ try {
     assert(!/<script|<button|<input|<form|Bearer /i.test(html));
     return html;
   }
+  async function previewTeam(source) {
+    await button("Team View").click();
+    const dialog = page.getByRole("dialog", { name: "Team View" });
+    await dialog.getByText("Local preview · Sharing off").waitFor();
+    assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    const html = await download("Save redacted HTML");
+    assert(html.includes(source));
+    assert.match(html, /Node 01/);
+    assert.match(html, /Native VLAN/);
+    assert(
+      !/CORE-|DIST-|SW-0|Arcade|Gi0|192\.0\.2|Lab isolation|show interfaces|observation_id|<svg/i.test(
+        html,
+      ),
+    );
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+  }
+  await button("Overview").click();
+  await previewTeam("Audit topology");
   await button("Export report").click();
   await page
     .getByText(/5 unanswered/)
@@ -334,6 +353,7 @@ try {
   await button("GNS3").click();
   await button("Compare Arcade Lab").click();
   await page.getByText(/5 observed cables/).waitFor();
+  await previewTeam("GNS3 wiring");
   await button("Inspect DIST-01").press("Enter");
   assert.equal(
     await page
@@ -371,6 +391,14 @@ try {
     });
   await upload({ name: "Imported lab", topology });
   await see("Runtime unknown");
+  await button("Team View").click();
+  const wiringOnly = await download("Save redacted HTML");
+  assert(
+    wiringOnly.includes("Planned cables") &&
+      wiringOnly.includes("No audit is attached"),
+  );
+  assert(!/Imported lab|Router|private|Confirmed/.test(wiringOnly));
+  await page.keyboard.press("Escape");
   await upload({});
   await page.getByRole("alert").waitFor();
   await see("Imported lab");

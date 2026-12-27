@@ -335,8 +335,11 @@ The [milestone test guide](docs/TESTING.md#milestone-tests) covers setup,
 recovery, dashboard behavior, validation and scale. Independent evidence
 and live GNS3 appliance checks remain open under [controlled validation](docs/VALIDATION.md).
 
-**Next up** is [Team View and QR sharing](docs/ROADMAP.md#6-team-view-and-qr-sharing).
-The current dashboard remains local to the operator’s computer.
+**Milestone 6** adds [Team View](docs/TEAM_VIEW.md). Preview a redacted
+report from Overview, Topology or GNS3. On an authorized private LAN,
+configure a trusted certificate to invite read-only viewers by QR code or
+link. Approve each viewer and publish reviewed updates. Sharing starts off
+and the operator dashboard stays on loopback.
 
 The launcher can
 [create and verify a history backup](docs/LAUNCHER.md#verified-history-backups)

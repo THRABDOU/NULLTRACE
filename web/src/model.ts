@@ -154,6 +154,17 @@ export function client(token: string) {
     });
     if (res.status === 401)
       throw new SessionExpired("Invalid token. Disconnect and reconnect.");
+    if (!res.ok && path === "team") {
+      if (res.status === 503)
+        throw Error(
+          "Check the LAN address, available port and trusted certificate for that address.",
+        );
+      if (res.status === 409)
+        throw Error(
+          "The session changed or is full. Check the current viewer list.",
+        );
+      throw Error("Cannot publish this preview. Check its size and evidence.");
+    }
     if (!res.ok && path.startsWith("gns3/")) {
       if (res.status === 503)
         throw Error(

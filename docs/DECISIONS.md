@@ -1,5 +1,30 @@
 # Engineering decisions
 
+## Isolate Team View from operator access
+
+The local API owns an optional, private IPv4 HTTPS service. The viewer
+receives a static page and a single stream. It cannot reach operator
+routes through that listener. Only the redacted snapshot is serialized
+for viewers. The server validates its fixed vocabulary, index bounds,
+size and investigation scope. Changes require explicit publication so
+that browsing a different report cannot expose it automatically.
+
+Use a one-use invitation in a URL fragment. Bind operator approval to
+the waiting stream and require a new invitation after a disconnect.
+A 90-second operator lease bounds unattended sharing within the fixed
+30-minute lifetime. Pin qrcode.react 4.2.0 for local QR rendering.
+Include its ISC notice and the bundled Project Nayuki MIT notice.
+
+## Project Team View from a restricted set of fields
+
+Create a fresh snapshot of the selected audit or project when the
+operator opens Team View. Convert endpoint IDs into local ordinal numbers
+and map supported rule IDs to fixed labels. Ignore free text and unmapped
+GNS3 findings. Render the preview and HTML from the same restricted
+object. The operator's full report stays outside the exported element.
+This client-side projection is for local review. The viewer service
+independently validates snapshots and enforces authorization.
+
 ## Keep performance tests repeatable and opt-in
 
 Run history growth checks on disposable loopback databases. Use fresh

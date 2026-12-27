@@ -22,6 +22,11 @@ terminal output and sensitive logs. Do not test on third-party systems.
   launch file and choose Disconnect then Sign out before sharing a browser. For manual API
   use, generate a fresh token for each session. Keep tokens and database URLs out of command arguments,
   logs and screenshots. Site IDs do not segregate users.
+- [Team View](docs/TEAM_VIEW.md) uses a separate optional LAN listener.
+  Use an approved subnet and a trusted server certificate. Protect the
+  private key and invitation links. Match each pairing code privately,
+  publish only reviewed snapshots and stop sharing before switching networks.
+  Redacted topology can still disclose infrastructure.
 - Keep live actions explicitly scoped and authorized. Use read-only accounts,
   independently verified host keys and the documented command allowlist.
   Stop on unexpected identity, scope or device behavior. No hardware platform

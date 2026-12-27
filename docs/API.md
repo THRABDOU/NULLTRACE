@@ -1,6 +1,6 @@
 # Local REST API
 
-Phase 6 provides a single-operator API. It defaults to `127.0.0.1:8080`. The process accepts only canonical numeric loopback listeners with a nonzero port. There is no public listener or remote access mode. The operator has access to every site in this local database. Site UUIDs scope requests and database queries. They do not establish separate user permissions.
+Phase 6 provides a single-operator API. It defaults to `127.0.0.1:8080`. The operator API accepts only canonical numeric loopback listeners with a nonzero port. Optional [Team View](TEAM_VIEW.md) uses a separate HTTPS server with no operator routes. The operator has access to every site in this local database. Site UUIDs scope requests and database queries. They do not establish separate user permissions.
 
 ## Start locally
 
@@ -134,3 +134,27 @@ a six-second deadline and a 4 MiB response limit per upstream request.
 A disabled integration returns 503, upstream access denial returns 403,
 and an inaccessible or malformed upstream response returns 502. Controller
 errors and authentication headers stay out of the response.
+
+## Team View control
+
+The authenticated loopback endpoint `GET /api/v1/team` returns configuration
+availability and the current session, viewer codes, approval flags, deadlines,
+scope, review progress and revision. It never returns an outstanding invitation
+link. The operator dashboard uses `POST /api/v1/team` with the same JSON,
+authentication and CSRF checks as other operator actions.
+
+| Action | Fields and effect |
+| --- | --- |
+| `start` | Empty session, scope and restricted snapshot. Verifies certificate and opens the configured listener. |
+| `heartbeat` | Current session. Keeps the operator lease alive up to the fixed session deadline. |
+| `invite` / `cancel-invite` | Current session. Only the invite response includes a one-use link. |
+| `approve` / `revoke` | Current session and viewer code. Revoking a waiting request denies it. |
+| `publish` | Current session, matching scope and restricted snapshot. Sends the update to all approved streams. |
+| `stop` | Current session. Invalidates invitations, ends streams and closes the listener. |
+
+The separate TLS viewer server has two routes. `GET /` returns a static
+read-only page. The page removes the URL fragment from browser history
+and submits it in the body of a same-origin `POST /join` on explicit request.
+The response is a server-sent event stream. A pending event contains only
+a pairing code. Snapshot events begin after approval. Reloading requires
+a new invitation. Never direct operator credentials to this listener.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NULLTRACE · Team View</title>
+<style nonce="NONCE_VALUE">
+*{box-sizing:border-box}body{margin:0;background:#040b11;color:#edf6ff;font:16px/1.55 system-ui,sans-serif}
+main{margin:auto;max-width:840px;padding:24px}header,article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding-bottom:20px;border-bottom:1px solid #254055;letter-spacing:2px}small,#status{color:#39ceff;font:13px/1.6 monospace}
+h1{letter-spacing:-1.1px;font-size:30px;margin:24px 0 8px}p{color:#a9bdd1}
+button{background:#39ceff;color:#051420;padding:12px 18px;border-radius:5px;border:0;font:600 15px system-ui;cursor:pointer}
+article{background:#091623;padding:18px;margin:12px 0;border:1px solid #21384c;border-radius:6px}
+article div{width:100%;display:flex;justify-content:space-between;gap:8px}b{font:14px monospace;color:#a9bdd1}b.FAIL{color:#ff847b}b.PASS{color:#47e1b0}b.UNKNOWN{color:#eab871}
+</style></head>
+<body><main><header><strong>NULLTRACE</strong><small>TEAM VIEW · READ ONLY</small></header>
+<h1>Connection review</h1>
+<p id="status" role="status">An invitation from the operator is required.</p>
+<button hidden>Request access</button><section></section>
+</main>
+<script nonce="NONCE_VALUE">
+const statusLine=document.querySelector("#status"), content=document.querySelector("section"), button=document.querySelector("button");
+let invite=location.hash.slice(1);
+history.replaceState(null,"","/");
+const abort=new AbortController();
+function add(parent,tag,value){
+ const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;
+}
+function show(s){
+ content.replaceChildren();
+ statusLine.textContent="Connected · "+s.progress+" · "+s.source+" · "+s.evidence+(s.partial?" · Partial evidence":"");
+ const confirmed=s.connections.filter(c=>c.observed).length;
+ const checks=s.connections.flatMap(c=>c.checks);
+ add(content,"p",s.nodes+" nodes · "+s.connections.length+(s.connections.length===1?" connection · ":" connections · ")+(s.evidence==="Wiring only"?"Planned wiring":confirmed+" confirmed")+" · "+(checks.length?checks.filter(c=>c.outcome==="FAIL").length+" failed checks":"No checks"));
+ add(content,"p","Only the operator’s published snapshot is visible. Missing evidence cannot establish a pass.");
+ const alias=id=>id?"Node "+String(id).padStart(2,"0"):"Unknown peer";
+ for(const c of s.connections){
+ const row=add(content,"article","");
+ add(row,"strong",alias(c.a)+" ↔ "+alias(c.b));
+ add(row,"small",(c.suspended?"Suspended · ":"")+(c.observed?"Confirmed":s.evidence==="Wiring only"?"Planned":"Unconfirmed"));
+ for(const check of c.checks){
+ const d=add(row,"div","");add(d,"span",check.rule);add(d,"b",check.outcome).className=check.outcome;
+ }
+ }
+}
+function end(message){
+ abort.abort(); content.replaceChildren();button.hidden=true;statusLine.textContent=message;
+}
+if(/^[a-f0-9]{64}$/.test(invite)){
+ statusLine.textContent="Ask the operator to approve this browser. Your link works once.";
+ button.hidden=false;
+}
+button.onclick=async()=>{
+ button.disabled=true;
+ let timer;
+ try{
+ const request=fetch("/join",{method:"POST",headers:{"Content-Type":"text/plain"},body:invite,credentials:"omit",redirect:"error",signal:abort.signal});
+ invite="";
+ timer=setTimeout(()=>abort.abort(),20000);
+ const res=await request;
+ if(!res.ok){end("Invitation invalid or expired. Ask for another link.");return}
+ button.textContent="Leave session";button.disabled=false;button.onclick=()=>end("Session ended.");
+ const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+ let buf="";
+ while(true){
+ clearTimeout(timer); timer=setTimeout(()=>abort.abort(),25000);
+ const {done,value}=await reader.read();
+ if(done)break;
+ buf+=value;
+ let offset;
+ while((offset=buf.indexOf("\n\n"))>=0){
+ const block=buf.slice(0,offset);buf=buf.slice(offset+2);
+ const [event,data]=block.split("\n");
+ if(event==="event: pending")statusLine.textContent="Waiting for approval · Match code "+data.slice(6).toUpperCase()+" with the operator.";
+ if(event==="event: snapshot")show(JSON.parse(data.slice(6)));
+ }
+ }
+ }catch{}finally{clearTimeout(timer);if(!button.hidden)end("Session ended. Ask for a new invitation to reconnect.");}
+};
+addEventListener("pagehide",()=>end("Session ended."));
+</script></body></html>

@@ -5,6 +5,7 @@ const bundled = [
   "react-dom",
   "scheduler",
   "lucide-react",
+  "qrcode.react",
   "@fontsource-variable/space-grotesk",
   "@fontsource/ibm-plex-mono",
   "@fontsource/oxanium",

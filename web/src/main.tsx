@@ -1,3 +1,6 @@
+import { SharingProvider } from "./Sharing";
+import { TeamPreview } from "./TeamPreview";
+import { teamSnapshot } from "./team";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -165,7 +168,15 @@ function App({ initial, message }: { initial: string; message: string }) {
         );
         grant = result.reconnect;
         tabSession(grant, resumeKey);
-      } else if (sites) grant = token; // Manual credentials stay in memory only.
+      } else if (sites) {
+        const state = await api.json<{ session: string }>("team");
+        if (state.session)
+          await api.json("team", undefined, {
+            action: "stop",
+            session: state.session,
+          });
+        grant = token;
+      }
     } catch {
       tabSession("", resumeKey);
       setNotice(
@@ -342,110 +353,116 @@ function App({ initial, message }: { initial: string; message: string }) {
         </div>
       </div>
       <main>
-        <div hidden={!gns3}>
-          <LabWorkspace
-            visible={gns3}
-            api={api}
-            demo={demo}
-            sites={sites ?? []}
-          />
-        </div>
-        {gns3 ? null : error ? (
-          <p role="alert">
-            {error} <button onClick={() => retry(version + 1)}>Retry</button>
-          </p>
-        ) : !sites ? (
-          <p role="status">Loading sites…</p>
-        ) : (
-          <>
-            <div className={s.heading}>
-              {tab !== "Overview" || !site ? (
-                <h1>{tab}</h1>
-              ) : (
-                <small className={s.siteLabel}>Site</small>
-              )}
-              {site && (
-                <label className={s.site}>
-                  <Building2 />
-                  <select
-                    aria-label="Site"
-                    value={site}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    {sites.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown />
-                </label>
-              )}
-              {!demo && site && (
-                <button onClick={() => add(true)} aria-label="Add site">
-                  <Plus />
-                </button>
-              )}
-            </div>
-            {adding && (
-              <Drawer title="Add site" close={() => add(false)}>
-                <Submit
-                  label="Create site"
-                  action={async (d) => {
-                    const v = await api.json<Site>("sites", undefined, {
-                      name: d.get("name"),
-                      scopes: String(d.get("scopes"))
-                        .trim()
-                        .split(/[ ,\n]+/),
-                    });
-                    set([...sites, v]);
-                    choose(v.id);
-                    add(false);
-                  }}
-                >
-                  <label>
-                    Site name
-                    <input name="name" required maxLength={64} />
+        <SharingProvider api={demo ? undefined : api}>
+          <div hidden={!gns3}>
+            <LabWorkspace
+              visible={gns3}
+              api={api}
+              demo={demo}
+              sites={sites ?? []}
+            />
+          </div>
+          {gns3 ? null : error ? (
+            <p role="alert">
+              {error} <button onClick={() => retry(version + 1)}>Retry</button>
+            </p>
+          ) : !sites ? (
+            <p role="status">Loading sites…</p>
+          ) : (
+            <>
+              <div className={s.heading}>
+                {tab !== "Overview" || !site ? (
+                  <h1>{tab}</h1>
+                ) : (
+                  <small className={s.siteLabel}>Site</small>
+                )}
+                {site && (
+                  <label className={s.site}>
+                    <Building2 />
+                    <select
+                      aria-label="Site"
+                      value={site}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {sites.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown />
                   </label>
-                  <label>
-                    Authorized scopes (comma-separated CIDRs)
-                    <input name="scopes" required placeholder="192.0.2.0/24" />
-                  </label>
-                </Submit>
-              </Drawer>
-            )}
-            {site ? (
-              <Workspace
-                key={site}
-                {...{ api, site, tab, go, sites, choose }}
-              />
-            ) : (
-              <section className={s.firstSite}>
-                <Building2 aria-hidden="true" />
-                <h2>Set up your first site</h2>
-                <p>
-                  Give the site a name and specify the network ranges you’re
-                  authorized to manage. You can then add devices to its
-                  inventory. Creating a site contacts no devices.
-                </p>
-                <div>
-                  <button className={s.primary} onClick={() => add(true)}>
+                )}
+                {!demo && site && (
+                  <button onClick={() => add(true)} aria-label="Add site">
                     <Plus />
-                    Add site
                   </button>
-                  <a
-                    className={s.link}
-                    href="?demo=1"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                )}
+              </div>
+              {adding && (
+                <Drawer title="Add site" close={() => add(false)}>
+                  <Submit
+                    label="Create site"
+                    action={async (d) => {
+                      const v = await api.json<Site>("sites", undefined, {
+                        name: d.get("name"),
+                        scopes: String(d.get("scopes"))
+                          .trim()
+                          .split(/[ ,\n]+/),
+                      });
+                      set([...sites, v]);
+                      choose(v.id);
+                      add(false);
+                    }}
                   >
-                    Explore synthetic demo in a new tab ↗
-                  </a>
-                </div>
-              </section>
-            )}
-          </>
-        )}
+                    <label>
+                      Site name
+                      <input name="name" required maxLength={64} />
+                    </label>
+                    <label>
+                      Authorized scopes (comma-separated CIDRs)
+                      <input
+                        name="scopes"
+                        required
+                        placeholder="192.0.2.0/24"
+                      />
+                    </label>
+                  </Submit>
+                </Drawer>
+              )}
+              {site ? (
+                <Workspace
+                  key={site}
+                  {...{ api, site, tab, go, sites, choose }}
+                />
+              ) : (
+                <section className={s.firstSite}>
+                  <Building2 aria-hidden="true" />
+                  <h2>Set up your first site</h2>
+                  <p>
+                    Give the site a name and specify the network ranges you’re
+                    authorized to manage. You can then add devices to its
+                    inventory. Creating a site contacts no devices.
+                  </p>
+                  <div>
+                    <button className={s.primary} onClick={() => add(true)}>
+                      <Plus />
+                      Add site
+                    </button>
+                    <a
+                      className={s.link}
+                      href="?demo=1"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Explore synthetic demo in a new tab ↗
+                    </a>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </SharingProvider>
       </main>
     </>
   );
@@ -606,6 +623,12 @@ function Workspace({
             <Play />
             Run audit
           </button>
+        )}
+        {report && (overview || tab === "Topology") && (
+          <TeamPreview
+            scope={"site/" + site}
+            snapshot={() => teamSnapshot(report)}
+          />
         )}
         {saved && tab !== "Snapshots" && (
           <button className={s.primary} onClick={() => open("Export report")}>

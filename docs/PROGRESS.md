@@ -1,5 +1,94 @@
 # Progress
 
+## 2026-12-27 Milestone 6 · Read-only LAN sharing
+
+Implemented locally. The operator reviews the redacted preview, starts
+HTTPS sharing, approves individual viewers and explicitly publishes
+updates. Sharing is off by default. The demo stays local.
+
+- Added `internal/team/{listener.go,session.go,session_test.go,view.go,viewer.html}`
+  and `internal/api/team.go`. Updated `internal/api/{api.go,api_test.go,launch.go}`,
+  `cmd/nulltrace/serve.go` and `scripts/launcher.mjs`.
+- Added `web/src/Sharing.tsx`. Updated `web/src/{TeamPreview.tsx,LabWorkspace.tsx,main.tsx,model.ts,style.module.css}`,
+  web package manifests, `web/notices.mjs` and THIRD_PARTY_NOTICES.md.
+- Updated `web/{browser.mjs,connected.mjs}` and `internal/storage/dashboard_test.go`.
+  Added `scripts/team-test.sh`. Updated README, SECURITY and the API,
+  DECISIONS, ROADMAP, TEAM_VIEW and TESTING documents.
+
+Local checks from the repository root
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+npm --prefix web run test:browser
+node --test scripts/launcher.test.mjs
+bash -n scripts/team-test.sh
+gofmt -l internal/{api,team,storage} cmd/nulltrace
+go vet -tags dashboard ./...
+go test -race -tags dashboard -count=1 ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+go build -trimpath -tags dashboard -o .cache/sharing ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/sharing.exe ./cmd/nulltrace
+git diff --check
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+```
+
+The frontend suite passed 34 tests and the launcher passed seven.
+Browser checks, Go vet, race tests, configuration fuzzing and both
+builds passed.
+
+For the authorized LAN run, `source .tools/pg-env.sh` and
+`bash .cache/lan-run.sh` provisioned disposable PostgreSQL 19 and ran
+`bash scripts/team-test.sh 192.168.1.40`. See [testing](TESTING.md#milestone-6--team-view)
+for the reusable procedure. Two isolated browser contexts on the host
+verified invitation reuse rejection, approval, published changes after
+idle time, individual revocation, stop and operator disconnect. The
+listener closed and zero test sites remained. A separate local QR
+decode matched the copied invitation. Trust was limited to the test.
+
+Next, validate a physical phone scan with a trusted IP certificate on
+the intended subnet. Native Windows LAN operation remains unverified.
+
+## 2026-12-26 Milestone 6 · Local Team View preview
+
+Pushed the roadmap and completed Milestone 5 baseline to
+`THRABDOU/NULLTRACE` on `main` and verified remote revision
+`a81e4b5f0176faee458ef71ec06986be42bcb207`. Team View work follows that
+revision locally. The private handoff stays untracked.
+
+Added `web/src/team.ts`, `TeamPreview.tsx` and `team.test.ts` with entry
+points in `main.tsx` and `LabWorkspace.tsx`. Updated `style.module.css`,
+`web/browser.mjs`, `web/connected.mjs`, README, ROADMAP, TESTING,
+DECISIONS and [Team View instructions](TEAM_VIEW.md).
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+npm --prefix web run format:check
+npm --prefix web run test:ci
+npm --prefix web run build
+npm --prefix web run test:browser
+go vet -tags dashboard ./...
+go test -race -count=1 -tags dashboard ./...
+go build -trimpath -tags dashboard -o .cache/team-dashboard ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/team.exe ./cmd/nulltrace
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+source .tools/pg-env.sh
+bash .cache/timeline.sh
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+git diff --check
+```
+
+Local checks passed including 34 web tests, desktop and narrow Chromium
+exports, and connected saved evidence on disposable PostgreSQL 19.
+Windows was cross-built only. The preview and HTML expose topology shape
+and check outcomes. No LAN access, session pairing or automatic updates
+were enabled. Next, implement invitation expiry, replay protection and
+per-viewer approval before enabling network access.
+
 ## 2026-12-26 Milestone 5 · Local performance baseline complete
 
 Extended `internal/app/scale_test.go` with parser and ring workloads.

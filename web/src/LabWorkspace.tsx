@@ -1,3 +1,5 @@
+import { TeamPreview } from "./TeamPreview";
+import { teamSnapshot } from "./team";
 import { useMemo, useRef, useState } from "react";
 import {
   Cable,
@@ -363,6 +365,12 @@ export function LabWorkspace({ visible, api, demo, sites }: Props) {
             <Plug />
             List projects
           </button>
+        )}
+        {lab && !busy && (
+          <TeamPreview
+            scope={"lab/" + (project?.project_id ?? when) + "/" + site}
+            snapshot={() => teamSnapshot(audit?.report, { lab, rows })}
+          />
         )}
         <button
           className={s.primary}

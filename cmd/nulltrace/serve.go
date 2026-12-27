@@ -96,6 +96,7 @@ func serve(args []string, out, stderr io.Writer) int {
 		return fail(e.Error())
 	}
 	defer handler.Close()
+	handler.ConfigureTeam(os.Getenv("NULLTRACE_TEAM_ADDR"), os.Getenv("NULLTRACE_TEAM_CERT"), os.Getenv("NULLTRACE_TEAM_KEY"))
 	if e = handler.ConfigureGNS3(os.Getenv("NULLTRACE_GNS3_URL"), os.Getenv("NULLTRACE_GNS3_AUTH")); e != nil {
 		return fail(e.Error())
 	}

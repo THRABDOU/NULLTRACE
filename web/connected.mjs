@@ -137,6 +137,112 @@ try {
   const review = await download("Save review", ".html");
   for (const expected of [source, "VLAN-001", "Synthetic pair", "Gi1/0/1"])
     assert(review.includes(expected), expected);
+  await button("Team View").click();
+  const redacted = await download("Save redacted HTML", ".html");
+  assert(redacted.includes("Allowed VLANs") && redacted.includes("FAIL"));
+  for (const privateField of [
+    source,
+    site,
+    token,
+    code,
+    "Synthetic pair",
+    "Gi1/0/1",
+    "sw-a",
+    "sw-b",
+    "192.0.2.1",
+    "show interfaces trunk",
+  ])
+    assert(!redacted.includes(privateField), "Private field in team export");
+  if (process.env.NULLTRACE_TEST_TEAM_PIN) {
+    const viewerBrowser = await chromium.launch({
+      executablePath: process.env.CHROME_PATH,
+      headless: true,
+      args: [
+        "--disable-background-networking",
+        "--ignore-certificate-errors-spki-list=" +
+          process.env.NULLTRACE_TEST_TEAM_PIN,
+      ],
+    });
+    try {
+      const popup = page.getByRole("dialog", { name: "Team View" });
+      const control = (name) =>
+        popup.getByRole("button", { name, exact: true });
+      await control("Start LAN sharing").click();
+      await control("Create invitation").click();
+      const link = await popup.getByLabel("Invitation link").inputValue();
+      assert(link.startsWith("https://") && !link.includes(token));
+      await popup
+        .locator("svg")
+        .filter({ hasText: "One-time Team View invitation" })
+        .waitFor();
+      const viewer = await viewerBrowser.newPage({
+        viewport: { width: 390, height: 820 },
+      });
+      viewer.setDefaultTimeout(10000);
+      await viewer.goto(link);
+      assert(!viewer.url().includes("#"));
+      await viewer.getByText("Request access").click();
+      await viewer.getByText(/Waiting for approval/).waitFor();
+      assert.equal(await viewer.locator("article").count(), 0);
+      const pending = await viewer.locator("#status").innerText();
+      const id = pending.match(/[A-F0-9]{10}/)?.[0];
+      assert(id);
+      await popup.getByText(id + " · Waiting").waitFor();
+      await control("Approve").click();
+      await viewer.getByText("FAIL", { exact: true }).waitFor();
+      assert(
+        !/192\.0|sw-a|sw-b|Synthetic pair|Gi1|show interfaces/i.test(
+          await viewer.locator("body").innerText(),
+        ),
+      );
+      assert(
+        await viewer.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      const replay = await viewerBrowser.newPage();
+      await replay.goto(link);
+      await replay.getByText("Request access").click();
+      await replay.getByText(/invalid or expired/).waitFor({ timeout: 6000 });
+      await replay.close();
+      await popup.getByLabel("Review progress").selectOption("Investigating");
+      // Exercise a complete idle heartbeat interval before a second update.
+      await new Promise((resolve) => setTimeout(resolve, 11000));
+      await control("Publish this preview").click();
+      await viewer.getByText(/Connected · Investigating/).waitFor();
+      await popup.getByText(/Update 2/).waitFor();
+      await control("Create invitation").click();
+      const secondLink = await popup.getByLabel("Invitation link").inputValue();
+      assert(secondLink !== link);
+      const another = await viewerBrowser.newPage();
+      another.setDefaultTimeout(10000);
+      await another.goto(secondLink);
+      await another.getByText("Request access").click();
+      await another.getByText(/Waiting for approval/).waitFor();
+      await control("Approve").click();
+      await another.getByText(/Connected · Investigating/).waitFor();
+      await popup
+        .getByText(id + " · Viewing")
+        .locator("..")
+        .getByRole("button", { name: "Revoke" })
+        .click();
+      await viewer.getByText(/Session ended/).waitFor();
+      assert.equal(await viewer.locator("article").count(), 0);
+      await popup.getByLabel("Review progress").selectOption("Review complete");
+      await control("Publish this preview").click();
+      await another.getByText(/Connected · Review complete/).waitFor();
+      await control("Stop sharing").click();
+      await another.getByText(/Session ended/).waitFor();
+      assert.equal(await another.locator("article").count(), 0);
+      await control("Start LAN sharing").waitFor();
+      // Leave the replacement session running for the disconnect check.
+      await control("Start LAN sharing").click();
+      await control("Create invitation").waitFor();
+    } finally {
+      await viewerBrowser.close();
+    }
+  }
+  await page.keyboard.press("Escape");
   if (process.env.SHOTS === "1") {
     await mkdir(output, { recursive: true, mode: 0o700 });
     for (const [name, content] of Object.entries({
@@ -164,6 +270,12 @@ try {
     sessionStorage.getItem("nulltrace.browser"),
   );
   assert(fresh && fresh !== session);
+  if (process.env.NULLTRACE_TEST_TEAM_PIN) {
+    const status = await context.request.get(url + "/api/v1/team", {
+      headers: { Authorization: "Bearer " + fresh },
+    });
+    assert.equal((await status.json()).session, "");
+  }
   await page.getByText("Disconnect", { exact: true }).click();
   await button("Connect").click();
   await page.getByLabel("Site", { exact: true }).waitFor();

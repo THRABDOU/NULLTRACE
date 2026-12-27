@@ -9,17 +9,41 @@ NULLTRACE helps network engineers investigate VLAN mismatches across switch
 links. Follow a finding from the topology to the two port observations that
 triggered it, compare saved captures, and export the evidence for review.
 
-**Experimental · Windows and Linux · Single operator**
+**[v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) · Windows and Linux x86-64 · Single operator**
 
 The dashboard and CLI share a Go audit engine. The examples use synthetic
 evidence. Physical switches, firmware compatibility and live LAN discovery
 remain unverified.
 
-[Quick start](#install-from-source) · [Dashboard](#try-the-dashboard) · [CLI](#run-a-cli-audit) · [Saved history](#connect-to-stored-data) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/ROADMAP.md)
+[Download](#experimental-packages) · [Build from source](#install-from-source) · [Dashboard](#try-the-dashboard) · [CLI](#run-a-cli-audit) · [Saved history](#connect-to-stored-data) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/ROADMAP.md)
 
 ![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
 
 [Narrow window preview](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
+
+## Experimental packages
+
+Download the **unsigned prerelease** for your platform to try an offline
+audit. The synthetic examples run without Go, Node.js, PostgreSQL or a
+network connection.
+
+| Platform | Download | First command after extraction |
+| --- | --- | --- |
+| Windows x86-64 | [Windows archive · 11.4 MiB](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-windows-amd64.tar.gz) | `.\nulltrace-windows-amd64.exe audit --offline mismatch` |
+| Linux x86-64 | [Linux archive · 11.2 MiB](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-linux-amd64.tar.gz) | `./nulltrace-linux-amd64 audit --offline mismatch` |
+
+1. Download [SHA256SUMS](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/SHA256SUMS) alongside the archive.
+2. Follow the [Windows and Linux verification instructions](docs/EXPERIMENTAL.md#choose-an-archive)
+   to check the archive, extract it and verify the files inside.
+3. From the extracted folder, run the command above. **FAIL is expected.**
+   The two synthetic switches disagree about VLAN 30. Replace `mismatch`
+   with `matching` to see a passing audit.
+
+**Want the dashboard?** The [standalone demo](#try-the-dashboard) runs from
+source with Node.js and npm. The downloaded executable includes the dashboard
+for [local PostgreSQL history](#2-prepare-postgresql). Skip the build step
+and use the executable name above in the migration and startup commands.
+For automatic database setup, use the [source launcher](#desktop-launcher).
 
 ## Install from source
 
@@ -334,12 +358,15 @@ before any authorized live work.
 
 ## Project status and roadmap
 
-**Milestone 5** completed the [local performance baseline](docs/PERFORMANCE.md).
+The [first public prerelease](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) passed
+[Windows, Ubuntu and PostgreSQL checks](https://github.com/THRABDOU/NULLTRACE/actions/runs/52070445092).
+See the [release verification record](docs/RELEASE.md) and
+[local performance baseline](docs/PERFORMANCE.md).
 The [milestone test guide](docs/TESTING.md#milestone-tests) covers setup,
 recovery, dashboard behavior, validation and scale. Independent evidence
 and live GNS3 appliance checks remain open under [controlled validation](docs/VALIDATION.md).
 
-**Milestone 6** adds [Team View](docs/TEAM_VIEW.md). Preview a redacted
+[Team View](docs/TEAM_VIEW.md) lets you preview a redacted
 report from Overview, Topology or GNS3. On an authorized private LAN,
 configure a trusted certificate to invite read-only viewers by QR code or
 link. Approve each viewer and publish reviewed updates. Sharing starts off
@@ -355,18 +382,8 @@ A new local installation offers **Add site** and a link to open the synthetic de
 After creating a site, choose **Open inventory** to register devices.
 An empty or incomplete audit cannot establish that checks passed.
 
-The [roadmap](docs/ROADMAP.md) lists the proposed milestones and
-their completion criteria. See [release verification](docs/RELEASE.md)
-for the difference between development checks and a reviewed binary
-release. The [changelog](CHANGELOG.md) tracks unreleased work.
-
-## Experimental packages
-
-[Build and verify private packages](docs/RELEASE.md#private-archive-checks)
-for Windows and Linux x86-64. Each archive includes one executable with the
-dashboard embedded, four synthetic reports, notices and checksums. Offline
-audits run without Go, Node.js or PostgreSQL. Persistent history requires
-a local PostgreSQL database. No public binaries have been released.
+The [roadmap](docs/ROADMAP.md) tracks completed milestones and remaining
+validation work. The [changelog](CHANGELOG.md) summarizes the release.
 
 ## Test and contribute
 
@@ -384,9 +401,7 @@ For PostgreSQL integration, use a separate, disposable database. Confirm
 that the integration tests report PASS. A skipped test supplies no database
 coverage. See [testing](docs/TESTING.md) for prerequisites.
 
-See [contributing](CONTRIBUTING.md) for browser, lab and formatting checks,
-[testing](docs/TESTING.md) for integration requirements and
-[the changelog](CHANGELOG.md) for unreleased work.
+See [contributing](CONTRIBUTING.md) for browser, lab and formatting checks.
 
 ## License
 

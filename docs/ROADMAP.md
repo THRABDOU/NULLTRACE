@@ -1,7 +1,7 @@
 # NULLTRACE roadmap
 
-The Windows and Linux package checks and source installation rehearsal
-are recorded below. Public binary distribution requires a separate owner decision.
+[v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) is available for Windows and Linux x86-64.
+See the [installation and verification guide](EXPERIMENTAL.md) before use.
 
 [Start from source](../README.md#install-from-source) · [Test guide](TESTING.md) · [Release checklist](RELEASE.md)
 
@@ -12,7 +12,7 @@ are recorded below. Public binary distribution requires a separate owner decisio
 | Offline diagnostics | Eleven synthetic cases cover trunk settings, neighbor evidence and uncertainty. | How accurately do the rules perform on independently labeled captures? |
 | Local history | Disposable PostgreSQL 17.12, 18.7 and 19.0 tests covered migrations, persistence and recovery. | Can an operator recover a backup on a clean machine without developer assistance? |
 | Dashboard | Chromium checks covered the demo, connected history, comparison and exports on Kali x86-64. | How do desktop launch and recovery behave across operating systems and browsers? |
-| Distribution | Public source and experimental packaging scripts are available. | Which native artifacts are ready for a versioned release? |
+| Distribution | The first prerelease includes two unsigned archives and SHA256 checksums. | How does installation behave on a clean Windows desktop without development tools? |
 
 These are development results. The [progress journal](PROGRESS.md) records
 the environment and limitations of each run. Physical switch models and
@@ -128,10 +128,10 @@ three jobs on the revision selected for publication.
 
 ### 9. Experimental release
 
-Review the [draft release notes](EXPERIMENTAL.md), [release checklist](RELEASE.md), unresolved risks and test
-evidence with the owner. Obtain explicit approval for the revision,
-version and artifacts before tagging or distributing binaries.
-`v0.1.0-experimental` is a candidate label.
+**Published 27 December 2026.** [v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) points to
+`b6f9320`. [Windows, Ubuntu and PostgreSQL CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/52070445092) passed for that commit.
+The two archive hashes matched the locally verified builds. See the
+[release notes](EXPERIMENTAL.md) for known limitations.
 
 ## Longer-term ideas
 

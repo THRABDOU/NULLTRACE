@@ -1,5 +1,29 @@
 # Progress
 
+## 2026-12-27 Milestone 9 · Public prerelease
+
+Published [v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental)
+after owner approval. The tag resolves to `b6f93200c60e6ad3b1dca08968fad127f077b9fd`.
+[Windows, Ubuntu and PostgreSQL](https://github.com/THRABDOU/NULLTRACE/actions/runs/52070445092)
+passed on that revision. A clean checkout of the tag passed the browser,
+Go race, isolation and rollback checks. Both executables matched the
+reviewed builds. GitHub reported matching digests for all three assets.
+
+Updated README.md, CHANGELOG.md, docs/ROADMAP.md and docs/RELEASE.md
+to point to the public downloads, installation steps and known limits.
+Downloaded both public tarballs and SHA256SUMS, compared the manifest
+with the local copy and ran `sha256sum -c SHA256SUMS` in the download
+folder and each extracted folder. All passed. The Linux commands
+`./nulltrace-linux-amd64 version` and
+`./nulltrace-linux-amd64 audit --offline mismatch` returned the release
+version and expected synthetic VLAN failure. Windows execution was
+covered by the tagged revision's CI, not repeated on the Linux host.
+
+Checked local Markdown references, ran `git diff --check` and
+`GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs`.
+The archives remain unsigned. Clean Windows desktop installation and
+physical equipment validation remain outstanding.
+
 ## 2026-12-27 Milestone 9 · Experimental release preparation
 
 Reviewed the release gates and outstanding limits. Added draft Windows and

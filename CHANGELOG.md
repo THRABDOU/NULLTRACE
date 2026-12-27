@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
+## [v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) · 2026-12-27
 
-The initial experimental candidate uses the local build identifier
-`v0.1.0-experimental`. No tag or publication is implied.
+First public prerelease for Windows and Linux x86-64.
 
 - Team View adds redacted local exports and optional operator-approved,
   read-only LAN sessions with single-use QR invitations.
-- Private Windows and Linux archives include platform-specific checksums,
+- Windows and Linux archives include platform-specific checksums,
   notices and synthetic reports. Added package upgrade and rollback tests.
 - GNS3 project import, optional read-only controller access and saved audit
   comparisons are available alongside an offline validation scorer.

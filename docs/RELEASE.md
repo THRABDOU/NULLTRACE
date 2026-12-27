@@ -1,7 +1,11 @@
 # Manual release verification
 
-The local build identifier is `v0.1.0-experimental`. It does not imply a tag,
-public download or verified hardware support. See the [release audit](RELEASE_READINESS.md).
+[v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) is an unsigned public prerelease for Windows
+and Linux x86-64. The [tagged revision](https://github.com/THRABDOU/NULLTRACE/commit/b6f93200c60e6ad3b1dca08968fad127f077b9fd)
+passed [Windows, Ubuntu and PostgreSQL CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/52070445092).
+See [installation instructions](EXPERIMENTAL.md) and the
+[historical release audit](RELEASE_READINESS.md).
+
 Use the synthetic scenarios first. Do not install on a production management
 host or connect to real equipment on the basis of these results.
 

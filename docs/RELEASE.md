@@ -43,6 +43,8 @@ go test -tags dashboard -count=1 ./...
 node scripts/package.mjs
 ```
 
+## Private archive checks
+
 Build only from reviewed source and a fresh web build. The staging script
 requires Windows or Linux amd64. It creates a unique ignored directory under
 bin, cross-compiles both platforms with the dashboard enabled and cgo disabled,
@@ -51,7 +53,17 @@ licenses, then writes and rereads SHA256SUMS. Discard incomplete stages on
 failure. It does not sign, publish, tag or copy operator configuration.
 Checksums detect changes only when compared with a trusted manifest.
 
-In that directory verify with `sha256sum -c SHA256SUMS` on Linux. On Windows
+The build host needs tar with gzip support. Each
+`nulltrace-<version>-<platform>-amd64.tar.gz` contains a single binary,
+four synthetic JSON examples, the experimental warning, license, notices
+and an internal SHA256SUMS. The script extracts both archives, compares
+the complete file lists and bytes, then runs the native version and four
+audits with only the extracted directory on PATH.
+
+First verify the outer manifest from a trusted build. Extract the matching
+archive into a new private directory using `tar -xzf <archive> -C <directory>`.
+Repeat the checksum check inside that directory before execution. Both
+manifests use the same format. In each directory verify with `sha256sum -c SHA256SUMS` on Linux. On Windows
 use PowerShell.
 
 ```powershell
@@ -71,6 +83,24 @@ restrict access through the directory ACL. Run without elevation. Try
 FAIL respectively. Use [dashboard setup](DASHBOARD.md) with that same binary
 for authenticated local history. The packaged binary requires no Node runtime.
 Use a separately provisioned local PostgreSQL database for persistence.
+
+### Clean-machine and rollback rehearsal
+
+1. On a standard user account without Go, Node or a source checkout,
+   verify the archive and run the native version and four offline audits.
+   Compare JSON with the bundled examples. Record the OS and build hash.
+2. For the embedded dashboard, use a disposable [history database](HISTORY.md).
+   Migrate as the database owner, switch to the application role and start
+   `serve --open --listen 127.0.0.1:8080`. Open
+   `http://127.0.0.1:8080/?demo=1` separately to verify the synthetic demo.
+   In the connected tab save a synthetic site. Restart and verify it remains.
+3. Before upgrading, retain the previous verified directory and test a
+   backup restore into a separate database. Stop the old process and use
+   a fresh directory for the candidate. Repeat the checks.
+4. To roll back, stop the candidate and verify the previous checksums.
+   Where schema compatibility is unknown, point the previous binary at
+   the restored pre-upgrade database. Keep the upgraded database intact
+   for reconciliation of later writes. Verify saved history before resuming.
 
 ## Review before distribution
 

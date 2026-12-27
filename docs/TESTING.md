@@ -15,6 +15,8 @@ records which checks ran on each revision.
 | 4A · GNS3 workspace | `go test ./internal/gns3 ./internal/api` and both web test commands | Mock controllers, local import, refresh, malformed input and evidence matching work. |
 | 4B · Virtual labs | Browser checks, the connected test and [GNS3 lab walkthrough](GNS3.md) | The four offline layouts, synthetic comparisons and saved audit export work. Live appliance compatibility is unverified. |
 | 5 · Performance and scale | [Benchmark commands and results](PERFORMANCE.md) | Inventory, parser, worker, browser, memory and PostgreSQL measurements include correctness checks. Timings depend on the host. |
+| 6 · Team View | [Preview and LAN tests](#milestone-6--team-view) | Redaction, approval, revocation and disconnect work with synthetic data. |
+| 7 · Packaging | [Private archive checks](RELEASE.md#private-archive-checks) | Both archives match the staged files. Native offline commands run from the extracted directory with a restricted PATH. |
 
 ### Milestone 6 · Team View
 
@@ -85,6 +87,42 @@ See [release verification](RELEASE.md) for packaging and scans. Both matrix
 jobs now exercise the host binary from the same staging script. Compare
 generated manifests only for equivalent source, tools and inputs. Keep
 the native Linux run, hosted Windows CI and hardware results separate.
+
+## Package verification
+
+Run [private staging](RELEASE.md#private-archive-checks) from both a trusted
+previous checkout and the candidate. Use the two printed staging paths in
+the commands below. The earlier revision may have only loose binaries and
+a manifest. Use distinct builds for the rehearsal.
+
+On Linux with Bubblewrap and unprivileged user namespaces available, run
+`bash scripts/package-isolation.sh <candidate-stage>`. The extracted package
+runs read-only with no host programs, host libraries or network. The script
+checks the version and compares four offline reports byte for byte.
+
+On Windows or Linux, set `NULLTRACE_PG_BIN` to the PostgreSQL 17–19 server
+bin directory including pg_dump and pg_restore. Set `CHROME_PATH` to a
+Chromium executable or install the Playwright Chromium browser used by the
+web tests. Run as a regular user.
+
+```sh
+node scripts/package-rollback.mjs <previous-stage> <candidate-stage>
+```
+
+The test checks trusted manifests, starts a temporary loopback database
+and saves a synthetic site using the previous executable. It backs up the
+database, migrates with the extracted candidate, saves a second site and
+restarts. A browser opens the demo and then signs in to verify both sites.
+The previous executable must read only the first site from a separate
+restored database. The candidate must still read both from its own database.
+The test removes the temporary cluster and uses no operator credentials.
+
+The hosted desktop lifecycle job uses the single candidate staged earlier
+in each clean workspace and builds the previous package from `b0dafc9`.
+It runs the browser check in Edge on Windows and Chrome on Linux. Only the
+extracted directory is on the application's search path. The test harness
+itself uses Node and PostgreSQL tools. For a separate manual check see the
+[clean-machine rehearsal](RELEASE.md#clean-machine-and-rollback-rehearsal).
 
 ## Desktop upgrade checks
 

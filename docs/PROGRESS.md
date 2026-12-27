@@ -1,5 +1,87 @@
 # Progress
 
+## 2026-12-27 Milestone 7 · Isolation and rollback
+
+Added scripts/package-isolation.sh and scripts/package-rollback.mjs.
+Integrated rollback with scripts/launcher-lifecycle.mjs on GitHub Actions.
+Updated README, CHANGELOG, ROADMAP, RELEASE and TESTING. Package design
+is recorded in DECISIONS. No release tags or artifacts were published.
+
+For each previous revision (`a81e4b5` and the CI baseline `b0dafc9`),
+extracted trusted source using `git archive "$rev" | tar -x -C "$previous"`
+in a fresh directory, then ran `npm --prefix web ci --prefer-offline --no-audit --no-fund`,
+`npm --prefix web run build` and `node scripts/package.mjs` there.
+Used the staging paths printed by both builds for the checks below.
+
+```sh
+source .tools/env.sh
+source .tools/pg-env.sh
+export NULLTRACE_PG_BIN="$PGBIN" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+bash -n scripts/package-isolation.sh
+bash scripts/package-isolation.sh "$candidateStage"
+node scripts/package-rollback.mjs "$previousStage" "$candidateStage"
+GITHUB_ACTIONS=true node scripts/launcher-lifecycle.mjs "$previous"
+web/node_modules/.bin/prettier --check scripts/{package,package-rollback,launcher-lifecycle}.mjs
+node --test scripts/launcher.test.mjs
+go vet -tags dashboard ./...
+go test -race -tags dashboard -count=1 ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+git diff --check
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+```
+
+Linux passed the empty-filesystem version and four offline checks.
+PostgreSQL 19 rollback passed against both previous binaries. The first
+fixture used invalid names containing spaces. After switching to hyphens,
+the restored backup retained the first site and the upgraded database
+retained both sites. The lifecycle run with b0dafc9 passed through reinstall.
+The additional Chromium assertion then passed separately against b0dafc9,
+including the demo and both saved site names. Formatting, launcher tests,
+vet, race and fuzz checks passed.
+
+Next check the pushed revision on hosted Windows and Linux. A hosted runner
+with a restricted application search path does not verify every condition
+on a clean desktop with no development tools installed.
+
+## 2026-12-27 Milestone 7 · Private package staging
+
+Pushed Milestone 6 to THRABDOU/NULLTRACE and verified
+`refs/heads/main` at `d7fd0e42a16343bdac8539b193e2094adb59786c`
+with `git ls-remote origin refs/heads/main`. The
+[workflow](https://github.com/THRABDOU/NULLTRACE/actions/runs/52066125191)
+covers that revision. The archive changes below are local.
+
+Updated `scripts/package.mjs`, RELEASE, TESTING, DECISIONS and ROADMAP.
+Built private Windows and Linux amd64 archives. Verified both extracted
+file sets, contents and manifests. The Linux binary returned the expected
+version and all four synthetic reports with only the extraction folder
+on PATH. No binaries were published.
+
+```sh
+source .tools/env.sh
+npm --prefix web run build
+web/node_modules/.bin/prettier --check scripts/package.mjs
+node scripts/package.mjs >.cache/m7-package.log 2>&1
+source .tools/pg-env.sh
+bash .cache/m7.sh
+git diff --check
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+```
+
+The local disposable test harness in `.cache/m7.sh` and
+`.cache/m7-smoke.mjs` checked both Linux checksum manifests with
+`sha256sum -c SHA256SUMS`, migrated a temporary PostgreSQL 19 database
+and started the extracted executable under a separate application role.
+Chromium loaded the embedded synthetic demo. An unauthenticated sites
+request returned 401. The authenticated session created a synthetic site
+and retrieved it after restarting the executable. PostgreSQL shut down
+and the temporary cluster was removed. See the [manual rehearsal](RELEASE.md#clean-machine-and-rollback-rehearsal)
+for equivalent steps without the local harness.
+
+Next, repeat on clean Windows and Linux hosts and rehearse rollback
+with a previous verified package and a restored database. Restricted
+PATH testing on a development host covers only part of that work.
+
 ## 2026-12-27 Milestone 6 · Read-only LAN sharing
 
 Implemented locally. The operator reviews the redacted preview, starts

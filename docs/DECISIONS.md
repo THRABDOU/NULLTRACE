@@ -1,5 +1,13 @@
 # Engineering decisions
 
+## Stage separate archives for each platform
+
+The build host uses tar with an explicit file list. Each archive has one
+executable, its own checksums, synthetic examples and notices. A separate
+manifest covers the archives themselves. Packaging verifies extraction
+for both targets and runs only the native executable with an isolated
+search path. Native clean-machine tests remain a separate release check.
+
 ## Isolate Team View from operator access
 
 The local API owns an optional, private IPv4 HTTPS service. The viewer

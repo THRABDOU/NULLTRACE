@@ -356,6 +356,14 @@ their completion criteria. See [release verification](docs/RELEASE.md)
 for the difference between development checks and a reviewed binary
 release. The [changelog](CHANGELOG.md) tracks unreleased work.
 
+## Experimental packages
+
+[Build and verify private packages](docs/RELEASE.md#private-archive-checks)
+for Windows and Linux x86-64. Each archive includes one executable with the
+dashboard embedded, four synthetic reports, notices and checksums. Offline
+audits run without Go, Node.js or PostgreSQL. Persistent history requires
+a local PostgreSQL database. No public binaries have been released.
+
 ## Test and contribute
 
 ```sh

@@ -1,8 +1,7 @@
 # NULLTRACE roadmap
 
-The next goal is optional, read-only collaboration on a trusted LAN.
-The desktop operator chooses what to share, approves each viewer and
-can end access immediately. Packaging follows Team View.
+The current goal is to verify self-contained Windows and Linux packages.
+Team View is available for testing on an authorized LAN.
 
 [Start from source](../README.md#install-from-source) · [Test guide](TESTING.md) · [Release checklist](RELEASE.md)
 
@@ -90,7 +89,7 @@ limits only after repeatable measurements.
 
 ### 6. Team View and QR sharing
 
-**Implemented locally.** [Team View](TEAM_VIEW.md) includes redacted
+**Implemented.** [Team View](TEAM_VIEW.md) includes redacted
 exports, HTTPS invitations, approval and streamed updates. Same-host LAN
 tests covered two Chromium viewers. A physical phone, independent trust
 stores and native Windows sharing remain unverified.
@@ -107,6 +106,13 @@ stores and native Windows sharing remain unverified.
    an authorized LAN. Confirm no listener remains after stopping.
 
 ### 7. Packaging and distribution
+
+**Packaging and rollback automation implemented.** [Private staging](RELEASE.md#private-archive-checks)
+builds separate Windows and Linux archives. The [package tests](TESTING.md#package-verification)
+cover isolated execution, demo and connected dashboards, restart and rollback.
+Linux passed the empty-filesystem check and PostgreSQL 19 rehearsal. Hosted
+runners have development tools installed. Record clean desktop evidence
+separately before distributing a candidate.
 
 Test Windows and Linux packages on clean machines without development
 toolchains. Check the executable, licenses, notices, checksums and rollback

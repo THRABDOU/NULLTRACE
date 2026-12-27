@@ -2,7 +2,10 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
+  readdirSync,
+  rmSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -33,6 +36,7 @@ const licenses = readFileSync(
   join(root, "web/dist/assets/licenses.txt"),
   "utf8",
 );
+assert.match(licenses, /qrcode\.react 4\.2\.0/);
 const base = join(root, "bin");
 mkdirSync(base, { recursive: true });
 const output = mkdtempSync(join(base, version + "-"));
@@ -152,11 +156,78 @@ function digest(name) {
     .update(readFileSync(file(name)))
     .digest("hex");
 }
-const manifest =
-  files
-    .sort()
-    .map((name) => digest(name) + "  " + name)
-    .join("\n") + "\n";
+function checksums(names) {
+  return (
+    names
+      .slice()
+      .sort()
+      .map((name) => digest(name) + "  " + name)
+      .join("\n") + "\n"
+  );
+}
+
+// Pack only explicit files. Exercise each archive outside the checkout layout.
+const common = files.filter((name) => !Object.values(targets).includes(name));
+for (const [os, binary] of Object.entries(targets)) {
+  const archive = `nulltrace-${version}-${os}-amd64.tar.gz`;
+  const members = [...common, binary].sort();
+  const sums = checksums(members);
+  const staging = mkdtempSync(file("manifest-"));
+  const extracted = mkdtempSync(file("clean install-"));
+  try {
+    writeFileSync(join(staging, "SHA256SUMS"), sums);
+    run("tar", [
+      "-czf",
+      file(archive),
+      "-C",
+      output,
+      ...members,
+      "-C",
+      staging,
+      "SHA256SUMS",
+    ]);
+    run("tar", ["-xzf", file(archive), "-C", extracted]);
+    assert.deepEqual(
+      readdirSync(extracted).sort(),
+      [...members, "SHA256SUMS"].sort(),
+    );
+    assert.equal(readFileSync(join(extracted, "SHA256SUMS"), "utf8"), sums);
+    for (const name of members) {
+      assert.deepEqual(
+        readFileSync(join(extracted, name)),
+        readFileSync(file(name)),
+      );
+    }
+    if (os === host) {
+      const exe = join(extracted, binary);
+      if (host === "linux") chmodSync(exe, 0o700);
+      const env = { PATH: extracted, HOME: extracted, USERPROFILE: extracted };
+      if (host === "windows") env.SystemRoot = process.env.SystemRoot;
+      const invoke = (...args) =>
+        execFileSync(exe, args, {
+          cwd: extracted,
+          env,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 15000,
+        });
+      assert.equal(invoke("version").trim(), "nulltrace " + version);
+      for (const fixture of common.filter((name) => name.endsWith(".json"))) {
+        const scenario = fixture.slice("synthetic-".length, -".json".length);
+        assert.deepEqual(
+          JSON.parse(invoke("audit", "--offline", scenario, "--json")),
+          JSON.parse(readFileSync(join(extracted, fixture), "utf8")),
+        );
+      }
+      console.log("Verified isolated offline commands on", host);
+    }
+    files.push(archive);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+    rmSync(extracted, { recursive: true, force: true });
+  }
+}
+const manifest = checksums(files);
 writeFileSync(file("SHA256SUMS"), manifest, { flag: "wx" });
 for (const row of readFileSync(file("SHA256SUMS"), "utf8")
   .trimEnd()

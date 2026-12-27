@@ -128,6 +128,29 @@ try {
  SELECT '00000000-0000-4000-8000-000000000002',id,'completed',now(),'synthetic_fixture','{"label":"saved"}' FROM sites;`);
   await verify();
   launch("stop", previous);
+  // The native CI job stages one candidate before this test. The previous
+  // launcher just built its own dashboard, so package that revision too.
+  if (process.env.GITHUB_ACTIONS === "true" && previous !== root) {
+    const stages = readdirSync(join(root, "bin")).filter((name) =>
+      name.startsWith("v0.1.0-experimental-"),
+    );
+    assert.equal(stages.length, 1, "Expected one clean CI package stage");
+    const output = run(process.execPath, ["scripts/package.mjs"], previous);
+    const match = output.match(/^Verified private staging directory (.+)$/m);
+    assert(match, "Previous package build did not report a stage");
+    console.log(
+      run(
+        process.execPath,
+        [
+          "scripts/package-rollback.mjs",
+          match[1],
+          join(root, "bin", stages[0]),
+        ],
+        root,
+        { NULLTRACE_PG_BIN: bin },
+      ),
+    );
+  }
   launch("update");
   await verify();
   assert.equal(

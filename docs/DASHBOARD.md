@@ -75,20 +75,17 @@ link and matching local observation are present. An unmatched peer stays unknown
 
 ## Setup
 
-Use Node 24.12.0 and npm 11.6.2 as tested here. The initial install needs the
-registry or a populated npm cache. From the project root run the following.
+Follow [the first-time setup](../README.md#install-from-source) to get the
+source folder. Open a terminal in `NULLTRACE` and run this command on
+Linux or Windows.
 
-```text
-npm --prefix web ci --no-audit --no-fund
-npm --prefix web run test:ci
-npm --prefix web run build
-npm --prefix web run demo
+```sh
+node scripts/launcher.mjs demo
 ```
 
-In Windows PowerShell use npm.cmd if script execution is disabled. Demo opens a
-loopback Vite preview at /?demo=1. Stop it with Ctrl+C. No database, API token,
-device or network access is needed to use the synthetic scenario. Switch to
-Empty Lab to check missing evidence. Demo exports HTML and JSON.
+Keep this terminal open and visit [Arcade Lab](http://127.0.0.1:4173/?demo=1).
+Press **Ctrl+C** in the terminal to stop. The demo uses synthetic data.
+For your own inventory, use the [desktop launcher](../README.md#desktop-launcher).
 
 ## Using the blue display
 

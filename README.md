@@ -11,95 +11,62 @@ triggered it, compare saved captures, and export the evidence for review.
 
 **[v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) · Windows and Linux x86-64 · Single operator**
 
-The dashboard and CLI share a Go audit engine. The examples use synthetic
-evidence. Physical switches, firmware compatibility and live LAN discovery
-remain unverified.
+## Start here
 
-[Download](#experimental-packages) · [Build from source](#install-from-source) · [Dashboard](#try-the-dashboard) · [CLI](#run-a-cli-audit) · [Saved history](#connect-to-stored-data) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/ROADMAP.md)
+**Want the dashboard in the screenshot?** Start with the browser demo below.
+It uses sample data and needs no API key, database or network devices.
+
+| I want to… | Start with |
+| --- | --- |
+| Explore the dashboard or open a GNS3 project | [Browser demo](#install-from-source) |
+| Save my own inventory and audit history | [Dashboard with saved history](#desktop-launcher) |
+| Run a quick test in the terminal | [Windows or Linux download](#experimental-packages) |
+
+Already downloaded `nulltrace-linux-amd64` or `nulltrace-windows-amd64.exe`?
+Running it alone prints an error and **Usage**. That executable expects a command.
+The browser demo uses the **NULLTRACE source folder** instead.
+
+[Installation help](#troubleshooting) · [GNS3 labs](#explore-gns3-labs) · [Roadmap](docs/ROADMAP.md)
 
 ![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
 
 [Narrow window preview](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
 
-## Experimental packages
-
-Download the **unsigned prerelease** for your platform to try an offline
-audit. The synthetic examples run without Go, Node.js, PostgreSQL or a
-network connection.
-
-| Platform | Download | First command after extraction |
-| --- | --- | --- |
-| Windows x86-64 | [Windows archive · 11.4 MiB](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-windows-amd64.tar.gz) | `.\nulltrace-windows-amd64.exe audit --offline mismatch` |
-| Linux x86-64 | [Linux archive · 11.2 MiB](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-linux-amd64.tar.gz) | `./nulltrace-linux-amd64 audit --offline mismatch` |
-
-1. Download [SHA256SUMS](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/SHA256SUMS) alongside the archive.
-2. Follow the [Windows and Linux verification instructions](docs/EXPERIMENTAL.md#choose-an-archive)
-   to check the archive, extract it and verify the files inside.
-3. From the extracted folder, run the command above. **FAIL is expected.**
-   The two synthetic switches disagree about VLAN 30. Replace `mismatch`
-   with `matching` to see a passing audit.
-
-**Want the dashboard?** The [standalone demo](#try-the-dashboard) runs from
-source with Node.js and npm. The downloaded executable includes the dashboard
-for [local PostgreSQL history](#2-prepare-postgresql). Skip the build step
-and use the executable name above in the migration and startup commands.
-For automatic database setup, use the [source launcher](#desktop-launcher).
-
 ## Install from source
 
-Choose a workflow. The first build requires registry access or populated
-dependency caches. Both offline workflows run without credentials or devices.
+### Get the dashboard files
 
-| Workflow | Requirements | Data |
-| --- | --- | --- |
-| [Interactive demo](#try-the-dashboard) | [Node.js](https://nodejs.org/en/download) 26.15.0 and npm 12.2.3 | Arcade Lab and 11 synthetic cases |
-| [Offline CLI](#run-a-cli-audit) | [Go](https://go.dev/dl/) 1.27.5 | Embedded command samples |
-| [Connected dashboard](#connect-to-stored-data) | Go, Node.js, npm and PostgreSQL 17–19 server tools for the launcher | Persistent inventory, jobs, findings, snapshots and incidents |
+Install [Node.js 24 or newer with npm](https://nodejs.org/en/download)
+and [Git](https://git-scm.com/downloads). Open a new Linux terminal or
+Windows PowerShell window. Use your regular account. You need internet
+access for the first setup.
 
-The web application uses React 19, TypeScript 7 and Vite 8. Exact versions
-are pinned in [go.mod](go.mod) and [the npm lockfile](web/package-lock.json).
-PostgreSQL 19.0 was tested for persistent history on Kali x86-64. Disposable
-integration tests also passed on 18.7 and 17.12. CI and Compose use 17.12.
-
-Install [Git](https://git-scm.com/downloads), then open PowerShell on Windows
-or a terminal on Linux. Run all examples from the cloned directory.
+Run these commands once in the folder where you want to keep NULLTRACE.
 
 ```sh
 git clone https://github.com/THRABDOU/NULLTRACE.git
 cd NULLTRACE
 ```
 
-The first installation downloads dependencies. On Windows, use `npm.cmd`
-in place of `npm` if PowerShell blocks the npm script.
+**Already cloned it?** Open a terminal in the existing `NULLTRACE` folder.
+You should see `scripts`, `web` and `go.mod`. If you only see an executable
+and sample reports, you are in the release archive folder.
 
-### Desktop launcher
-
-| Task | Linux | Windows PowerShell |
-| --- | --- | --- |
-| Try the synthetic demo with Node.js and npm | `./nulltrace.sh demo` | `.\nulltrace.ps1 demo` |
-| Check Go, PostgreSQL tools and ports | `./nulltrace.sh doctor` | `.\nulltrace.ps1 doctor` |
-| Start with local history | `./nulltrace.sh start` | `.\nulltrace.ps1 start` |
-| Stop the background processes | `./nulltrace.sh stop` | `.\nulltrace.ps1 stop` |
-| [Back up and verify stopped history](docs/LAUNCHER.md#verified-history-backups) | `./nulltrace.sh backup` | `.\nulltrace.ps1 backup` |
-
-For automatic browser launch on Linux, install `xdg-open`. For backups,
-include `pg_dump` and `pg_restore` from the same PostgreSQL installation.
-The first connected launch builds the dashboard, prepares a private database
-and opens a signed-in tab. Use `restart` to open another signed-in tab.
-See the [launcher guide](docs/LAUNCHER.md) for ports, upgrades, recovery and
-uninstall. [Windows and Linux CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/52067335194)
-passed the lifecycle tests. Interactive Windows sign-in remains unverified.
+Next choose the [demo](#try-the-dashboard) or [saved history](#desktop-launcher).
+Both work in Linux terminals and Windows PowerShell.
 
 ## Try the dashboard
 
+From the `NULLTRACE` folder, run
+
 ```sh
-npm --prefix web ci
-npm --prefix web run build
-npm --prefix web run demo
+node scripts/launcher.mjs demo
 ```
 
-If the browser does not open, append `/?demo=1` to the local address Vite
-prints, for example `http://127.0.0.1:4173/?demo=1`. Leave the terminal open.
+Wait for the browser to open. If it doesn't, visit
+[http://127.0.0.1:4173/?demo=1](http://127.0.0.1:4173/?demo=1).
+You should see **Arcade Lab** and **DEMO MODE**. Leave the terminal open.
+Press **Ctrl+C** there to stop. Run the same command to return.
 
 1. In **Arcade Lab**, select **Start guided tour** to explore the topology.
 2. Open **Findings → Allowed VLAN mismatch → Jump to evidence**. Compare the
@@ -110,7 +77,75 @@ prints, for example `http://127.0.0.1:4173/?demo=1`. Leave the terminal open.
 4. Choose **Browse labs → Missing VLAN** to inspect the two-switch case
    used in the CLI example below.
 
-Stop the preview with Ctrl+C. To return later, run `npm --prefix web run demo` again.
+## Desktop launcher
+
+**Use this option to save your work.** First [get the dashboard files](#install-from-source).
+If the demo is running, stop it with **Ctrl+C** before starting this setup.
+
+1. Install [Go 1.27.5](https://go.dev/dl/) and the [PostgreSQL server tools](https://www.postgresql.org/download/)
+   for version 17, 18 or 19. The launcher creates its own local database.
+   You don't need to create a database, user or API token yourself.
+2. On Linux, make sure `xdg-open` is installed. Open a new terminal in the
+   `NULLTRACE` folder and check the installation.
+
+```sh
+node scripts/launcher.mjs doctor
+```
+
+When you see **Ready**, start the dashboard.
+
+```sh
+node scripts/launcher.mjs start
+```
+
+The first launch builds the app and opens a signed-in browser tab.
+An empty inventory is normal. Choose **Add site** to begin.
+The dashboard keeps running after you close the tab.
+
+| Task | Command from the NULLTRACE folder |
+| --- | --- |
+| Check whether it is running | `node scripts/launcher.mjs status` |
+| Reopen a signed-in tab after closing it | `node scripts/launcher.mjs restart` |
+| Stop the dashboard and its database | `node scripts/launcher.mjs stop` |
+| Back up saved history while stopped | `node scripts/launcher.mjs backup` |
+
+Let active jobs finish before restarting. If you clicked **Disconnect**,
+click **Connect** in the same tab. See [troubleshooting](#troubleshooting)
+or the [launcher guide](docs/LAUNCHER.md) if setup stops.
+
+## Experimental packages
+
+**Terminal only for this quick test.** No Go, Node.js or PostgreSQL is
+required. Download the unsigned archive for your platform and follow its
+instructions to verify and extract it.
+
+| Platform | Download | Instructions |
+| --- | --- | --- |
+| Linux x86-64 | [Linux archive](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-linux-amd64.tar.gz) | [Linux setup](docs/EXPERIMENTAL.md#linux) |
+| Windows x86-64 | [Windows archive](https://github.com/THRABDOU/NULLTRACE/releases/download/v0.1.0-experimental/nulltrace-v0.1.0-experimental-windows-amd64.tar.gz) | [PowerShell setup](docs/EXPERIMENTAL.md#windows-powershell) |
+
+**Already extracted and verified the files?** Open a terminal inside
+`nulltrace-lab` and run the command for your system.
+
+**Linux**
+
+```sh
+./nulltrace-linux-amd64 audit --offline matching
+```
+
+**Windows PowerShell**
+
+```powershell
+.\nulltrace-windows-amd64.exe audit --offline matching
+```
+
+Look for **Assessment: PASS**. The test ends at the command prompt.
+If you previously ran `mismatch` and saw **FAIL**, the check detected
+the deliberate VLAN 30 difference. Both results mean the audit ran.
+
+For the browser, use the [demo](#install-from-source) or the
+[launcher with saved history](#desktop-launcher). The downloaded program
+also includes a server for [manually managed databases](#connect-to-stored-data).
 
 ## Explore GNS3 labs
 
@@ -127,7 +162,13 @@ Live controller and appliance compatibility still needs validation.
 
 ## Run a CLI audit
 
-Download and verify the pinned modules, then build a native executable.
+If you downloaded an archive, use the [extracted executable](#experimental-packages).
+You can skip the build instructions.
+
+<details>
+<summary>Developer option · Build the command-line program from source</summary>
+
+From the source folder with Go 1.27.5 installed, run
 
 ```sh
 go mod download
@@ -155,6 +196,8 @@ go build -trimpath -o bin/nulltrace ./cmd/nulltrace
 ./bin/nulltrace audit --offline mismatch
 ./bin/nulltrace audit --offline incomplete --json
 ```
+
+</details>
 
 Expect **FAIL** for `mismatch` and **UNKNOWN** for `incomplete`.
 In `mismatch`, SW-A allows VLANs 10, 20 and 30. SW-B allows 10 and 20.
@@ -188,8 +231,17 @@ See [incident inputs and saved investigations](docs/INCIDENTS.md).
 
 ## Connect to stored data
 
-The following manual steps are for an operator-managed database. The
-[desktop launcher](#desktop-launcher) handles setup for a new local store.
+**Advanced setup only.** Skip this section if you used the
+[desktop launcher](#desktop-launcher). Follow these instructions only if
+you manage your own PostgreSQL database.
+
+<details>
+<summary>Advanced option · Configure the embedded server and database roles</summary>
+
+If you have the extracted release, start at step 2.
+Run commands from the extracted folder and replace the program path
+`./bin/nulltrace-dashboard` with `./nulltrace-linux-amd64` on Linux or
+`.\bin\nulltrace-dashboard.exe` with `.\nulltrace-windows-amd64.exe` on Windows.
 
 Connected mode stores inventory and audit history in PostgreSQL. The Go
 server hosts the dashboard and API on the same loopback address. Keep the
@@ -301,14 +353,19 @@ for baselines and [the dashboard guide](docs/DASHBOARD.md) for exports.
 
 </details>
 
+</details>
+
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
+| Running the downloaded file shows `error: expected version` | Run the [offline test](#experimental-packages) with the full command. For a browser window use [the demo](#install-from-source). |
+| Cannot find `scripts/launcher.mjs` | Open the source folder containing `scripts` and `web`. The downloaded platform archive has no launcher. |
+| `node` is missing or too old | Install Node.js 24 or newer, reopen your terminal and check `node --version`. |
 | Dashboard opens Arcade Lab | The standalone demo has no database connection. Run the desktop launcher’s `start` command and use the tab it opens. |
-| Browser asks for a token | Use **Connect** in the original signed-in tab. After sign-out or closing that tab, use launcher `restart` or repeat the manual `serve --open` command. |
+| Browser asks for a token | Use **Connect** in the original signed-in tab. If you closed it, finish any active jobs and run `node scripts/launcher.mjs restart` from the source folder. |
 | No tab opens | Check the [launcher log](docs/LAUNCHER.md#first-session) immediately for the private one-minute launch file. |
-| Startup reports a busy port or missing programs | Run `status`, then [doctor](docs/LAUNCHER.md#check-your-installation) while stopped. Check the PostgreSQL bin directory and configured ports. |
+| Startup reports a busy port or missing programs | Run `node scripts/launcher.mjs status`, then [doctor](docs/LAUNCHER.md#check-your-installation) while stopped. Check the PostgreSQL bin directory and configured ports. |
 | Missing UI or stale assets | Rebuild the web bundle and the tagged executable, then restart the service. |
 | Connection rejected after a restart | Use the new tab. For manual API access check the current token, application role and numeric loopback address. |
 | Database configuration rejected | Check role, URL and SSL mode. Start a clean shell without ambient `PG*` variables, including empty ones. |
@@ -386,6 +443,12 @@ The [roadmap](docs/ROADMAP.md) tracks completed milestones and remaining
 validation work. The [changelog](CHANGELOG.md) summarizes the release.
 
 ## Test and contribute
+
+The tested source build used Go 1.27.5, Node.js 26.15.0 and npm 12.2.3.
+The web app uses React 19, TypeScript 7 and Vite 8. Versions are recorded
+in [go.mod](go.mod) and [the npm lockfile](web/package-lock.json).
+[Database setup](docs/SETUP_DATABASE.md) lists the tested PostgreSQL versions.
+Use `npm.cmd` in PowerShell if script execution is disabled.
 
 ```sh
 go test ./...

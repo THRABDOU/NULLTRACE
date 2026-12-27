@@ -1,5 +1,28 @@
 # Progress
 
+## 2026-12-27 Installation guide review
+
+Updated README.md, docs/EXPERIMENTAL.md, docs/DASHBOARD.md and
+docs/LAUNCHER.md. The guides separate the source launcher from the
+downloaded executable, start with a passing offline example and explain
+what happens when the executable is run without a command.
+
+From a fresh GitHub clone on Linux with Node.js 26.15.0, ran
+`BROWSER=none node scripts/launcher.mjs demo` and opened
+`http://127.0.0.1:4173/?demo=1` in headless Chromium. Confirmed Arcade Lab
+and the guided tour control, then stopped the preview. With PostgreSQL 19,
+a disposable NULLTRACE_HOME and a test xdg-open handler, ran
+`node scripts/launcher.mjs doctor`, `node scripts/launcher.mjs start`,
+`node scripts/launcher.mjs status`, `node scripts/launcher.mjs stop` and
+`node scripts/launcher.mjs backup`. Automatic login, same-tab reconnect
+and backup verification passed.
+
+Executed the Linux blocks in docs/EXPERIMENTAL.md with the public archive
+and checksum file in a fresh folder. All hashes matched. The matching
+audit reported PASS. The mismatch audit reported FAIL for VLAN 30.
+Checked relative Markdown references and `git diff --check`. The revised
+PowerShell commands were reviewed but not executed on Windows.
+
 ## 2026-12-27 Milestone 9 · Public prerelease
 
 Published [v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental)

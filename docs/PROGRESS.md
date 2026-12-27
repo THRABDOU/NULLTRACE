@@ -1,5 +1,104 @@
 # Progress
 
+## 2026-12-27 Milestone 9 · Experimental release preparation
+
+Reviewed the release gates and outstanding limits. Added draft Windows and
+Linux instructions in docs/EXPERIMENTAL.md, linked them from docs/ROADMAP.md
+and included Team View in CHANGELOG.md. The proposed publication contains
+two platform tarballs and a separate SHA256SUMS covering only those archives.
+
+`git ls-remote origin refs/heads/main 'refs/tags/*'` showed main at
+`c3477b35c8e8b6b8d9d86252172c30a2df10dcd9` and no tags.
+`gh release list -R THRABDOU/NULLTRACE --limit 5` returned no releases.
+The candidate changes since that revision are documentation and screenshots.
+Recheck the exact revision in CI and obtain explicit approval before tagging
+or publishing. Rebuild from the approved tag and regenerate archive hashes
+from those exact files. Keep the full private staging manifest separate.
+
+## 2026-12-27 Milestone 8 · Source rehearsal and documentation
+
+Verified the [hosted run](https://github.com/THRABDOU/NULLTRACE/actions/runs/52067335194)
+for `c3477b35c8e8b6b8d9d86252172c30a2df10dcd9`. All three jobs passed.
+The corrected Windows package test completed the rollback rehearsal.
+The following documentation changes are local and outside that run.
+
+Updated README, docs/API.md and docs/DASHBOARD.md to lead with automatic
+sign-in and distinguish manual API credentials. Updated docs/RELEASE.md
+and docs/ROADMAP.md with tested configurations, evidence and outstanding
+checks. Regenerated docs/examples/dashboard.png and phone.png from the
+browser suite and inspected both for layout and synthetic content.
+
+### Fresh clone on Kali Linux amd64
+
+Sourced the local development toolchain before cloning. Used a new working
+directory with the existing dependency caches and no generated assets.
+
+```sh
+git clone https://github.com/THRABDOU/NULLTRACE.git
+cd NULLTRACE
+git rev-parse HEAD
+go mod download
+go mod verify
+mkdir -p bin
+go build -trimpath -o bin/nulltrace ./cmd/nulltrace
+./bin/nulltrace version
+./bin/nulltrace audit --offline list
+./bin/nulltrace audit --offline mismatch
+./bin/nulltrace audit --offline incomplete --json >../incomplete.json
+diff -q docs/examples/synthetic-incomplete.json ../incomplete.json
+go run ./cmd/nulltrace config check config.example.json
+go run ./cmd/nulltrace investigate --offline mismatch --input docs/examples/connectivity.json
+go run ./cmd/nulltrace investigate --offline matching --input docs/examples/slow.json
+npm --prefix web ci
+npm --prefix web run build
+npm --prefix web run test:ci
+mkdir -p .cache
+SHOTS=1 npm --prefix web run test:browser
+go build -tags dashboard -trimpath -o bin/nulltrace-dashboard ./cmd/nulltrace
+node scripts/package.mjs
+BROWSER=none npm --prefix web run demo
+```
+
+The CLI returned the expected mismatch failure and identical incomplete
+JSON. The incident commands, all 34 web tests, browser suite and staging
+passed. Confirmed the standalone demo at 127.0.0.1:4173 and stopped it.
+Vite reported module directive warnings during the successful build.
+
+### Launcher and manual data tests
+
+The local rehearsal wrapper used a disposable NULLTRACE_HOME, PostgreSQL
+19 via NULLTRACE_PG_BIN and a temporary xdg-open handler to open the
+one-time launch file in headless Chromium. Ran `./nulltrace.sh doctor`,
+`./nulltrace.sh start`, `./nulltrace.sh status`, `./nulltrace.sh stop`
+and `./nulltrace.sh backup`. The first test selected Disconnect as a button.
+Correcting the selector to match the link and repeating with a new profile
+confirmed sign-in, disconnect, same-tab reconnection and verified backup.
+
+Separately ran `./bin/nulltrace-dashboard history migrate` on a disposable
+cluster. Applied application grants and executed the Bash block in
+[Verify saved history](../README.md#4-verify-saved-history) with the application
+role. Confirmed a nonempty HTML export. Stopped both test setups. The
+fresh clone had a clean Git status.
+
+### Review
+
+Ran `npm --prefix web audit`, `govulncheck -tags dashboard ./...` and
+`gitleaks git --redact --no-banner` in the clone. No findings were reported.
+The history scan covered 16 commits. Direct Go DNS resolution failed during
+the binary checks. Retried `govulncheck -mode binary` on each staged binary
+using a temporary loopback relay fetching the same vulnerability database
+from vuln.go.dev over HTTPS with curl. Both reported no known vulnerabilities.
+
+In the primary checkout ran `git diff --check`,
+`GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs` and a
+local Markdown file and heading reference check. Reviewed the updated
+screenshots separately. No application or CI code changed.
+
+Next, verify CI on the selected final revision and review the distribution
+decision with the owner. No version, tag, upload or publication was authorized
+by this rehearsal. Interactive desktop file handling, a toolchain-free
+Windows machine and live device compatibility remain unverified.
+
 ## 2026-12-27 Milestone 7 · Browser timing
 
 The first Windows run verified the dashboard and then timed out reading

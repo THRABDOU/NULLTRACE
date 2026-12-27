@@ -111,16 +111,16 @@ go test -tags dashboard -count=1 -run TestEmbeddedDashboard ./internal/api
 go build -trimpath -tags dashboard -o bin/nulltrace ./cmd/nulltrace
 ```
 
-Use bin/nulltrace.exe on Windows. Follow [local API setup](API.md) for the
-migrated database and application role. For the public source, run
-`serve --listen 127.0.0.1:8080` and connect with the token supplied at startup.
+Use `bin/nulltrace.exe` on Windows. With a manually managed database,
+follow [desktop sign-in](API.md#desktop-sign-in). Set the application
+database URL and run the embedded executable with
+`serve --open --listen 127.0.0.1:8080`. For automatic database setup use
+the [desktop launcher](LAUNCHER.md).
 
-**Desktop preview.** In builds with automatic sign-in, use
-`serve --open --listen 127.0.0.1:8080`. Use the signed-in tab it opens.
-Disconnect clears the displayed data. Click Connect in the same tab to
-return without entering a token. Automatic sessions support refresh even
-while disconnected. Choose Sign out to remove reconnect access. Manual
-connections require an operator token initially and clear on reload.
+Use the signed-in tab. **Disconnect** clears displayed data and **Connect**
+restores access in that tab. **Sign out** removes reconnect access.
+Manual token sessions clear on reload.
+
 The Vite preview serves only the demo. Treat exported reports as sensitive files. Bundled license texts
 are available at /assets/licenses.txt.
 

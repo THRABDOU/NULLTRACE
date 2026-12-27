@@ -4,6 +4,9 @@ Phase 6 provides a single-operator API. It defaults to `127.0.0.1:8080`. The ope
 
 ## Start locally
 
+For normal desktop use, follow [automatic sign-in](#desktop-sign-in).
+The manual token workflow below is for operator-managed clients.
+
 Configure the local PostgreSQL URL as described in [history setup](HISTORY.md). Run `nulltrace history migrate` with the migration role before serving. Switch to the application role. Provide a fresh 32-byte random secret encoded as 64 hex characters in the process environment variable `NULLTRACE_API_TOKEN`. Keep it out of URLs, command arguments, source control and logs. Use a password manager to generate the value. Paste it into the hidden
 prompt and the dashboard in the same desktop session. The executable
 name below matches the [README build](../README.md#connect-to-stored-data).

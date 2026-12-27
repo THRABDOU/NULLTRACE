@@ -28,9 +28,9 @@ dependency caches. Both offline workflows run without credentials or devices.
 
 | Workflow | Requirements | Data |
 | --- | --- | --- |
-| [Interactive demo](#try-the-dashboard) | [Node.js](https://nodejs.org/en/download) 26.15.0 LTS and npm 12.2.3 | Arcade Lab and 11 synthetic cases |
+| [Interactive demo](#try-the-dashboard) | [Node.js](https://nodejs.org/en/download) 26.15.0 and npm 12.2.3 | Arcade Lab and 11 synthetic cases |
 | [Offline CLI](#run-a-cli-audit) | [Go](https://go.dev/dl/) 1.27.5 | Embedded command samples |
-| [Connected dashboard](#connect-to-stored-data) | Both toolchains to build, then a local PostgreSQL server | Persistent inventory, jobs, findings, snapshots and incidents |
+| [Connected dashboard](#connect-to-stored-data) | Go, Node.js, npm and PostgreSQL 17–19 server tools for the launcher | Persistent inventory, jobs, findings, snapshots and incidents |
 
 The web application uses React 19, TypeScript 7 and Vite 8. Exact versions
 are pinned in [go.mod](go.mod) and [the npm lockfile](web/package-lock.json).
@@ -58,10 +58,12 @@ in place of `npm` if PowerShell blocks the npm script.
 | Stop the background processes | `./nulltrace.sh stop` | `.\nulltrace.ps1 stop` |
 | [Back up and verify stopped history](docs/LAUNCHER.md#verified-history-backups) | `./nulltrace.sh backup` | `.\nulltrace.ps1 backup` |
 
+For automatic browser launch on Linux, install `xdg-open`. For backups,
+include `pg_dump` and `pg_restore` from the same PostgreSQL installation.
 The first connected launch builds the dashboard, prepares a private database
 and opens a signed-in tab. Use `restart` to open another signed-in tab.
 See the [launcher guide](docs/LAUNCHER.md) for ports, upgrades, recovery and
-uninstall. [Windows and Linux CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/51961383875)
+uninstall. [Windows and Linux CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/52067335194)
 passed the lifecycle tests. Interactive Windows sign-in remains unverified.
 
 ## Try the dashboard
@@ -204,28 +206,27 @@ separate disposable database whose name ends in `_test`.
 
 ### 3. Open the dashboard
 
-Set the application database URL in the server shell. Follow the
-[local authentication guide](docs/API.md#start-locally) to provide a
-fresh API token. Keep the token and database URL out of command arguments.
+Set `NULLTRACE_DATABASE_URL` for the application role in the server shell.
+Use the signed-in tab opened by the embedded server. No copied API token
+is needed. Leave the server running while you work.
 
 | Platform | Start the embedded server |
 | --- | --- |
-| Linux | `./bin/nulltrace-dashboard serve --listen 127.0.0.1:8080` |
-| Windows PowerShell | `.\bin\nulltrace-dashboard.exe serve --listen 127.0.0.1:8080` |
+| Linux | `./bin/nulltrace-dashboard serve --open --listen 127.0.0.1:8080` |
+| Windows PowerShell | `.\bin\nulltrace-dashboard.exe serve --open --listen 127.0.0.1:8080` |
 
-Open [the dashboard](http://127.0.0.1:8080/) and use **Connect** with the
-same token. [Health](http://127.0.0.1:8080/healthz) checks process liveness.
-Confirm database access by loading the site list. A new database starts empty.
-The token grants access to every site. Keep the service on loopback and
-stop it with Ctrl+C.
+**Disconnect** pauses access. **Connect** resumes it in that tab. **Sign out**
+forgets access. To open another signed-in tab, stop the manually started
+process with Ctrl+C and repeat the command. Let running jobs finish first.
 
-For practice, open [Arcade Lab](http://127.0.0.1:8080/?demo=1) or choose
-**Explore synthetic demo**. The [standalone demo](#try-the-dashboard)
-also runs without PostgreSQL.
+[Health](http://127.0.0.1:8080/healthz) checks process liveness. Confirm
+database access by loading the site list. A new database starts empty.
+For practice, open [Arcade Lab](http://127.0.0.1:8080/?demo=1) separately.
+The [standalone demo](#try-the-dashboard) also runs without PostgreSQL.
 
-> **Automatic sign-in** is available with `serve --open` in the embedded
-> build. Omit the manual API token and use the tab opened by the server.
-> Disconnect pauses access, Connect resumes it, and Sign out forgets access.
+For a headless service or command client, follow the [manual authentication
+guide](docs/API.md#start-locally). The operator token grants access to every
+site. Keep credentials out of command arguments and the API on loopback.
 
 ### 4. Verify saved history
 
@@ -280,9 +281,12 @@ for baselines and [the dashboard guide](docs/DASHBOARD.md) for exports.
 
 | Symptom | Check |
 | --- | --- |
-| Dashboard opens Arcade Lab | Remove `?demo=1` and use the Go service on port 8080. |
+| Dashboard opens Arcade Lab | The standalone demo has no database connection. Run the desktop launcher’s `start` command and use the tab it opens. |
+| Browser asks for a token | Use **Connect** in the original signed-in tab. After sign-out or closing that tab, use launcher `restart` or repeat the manual `serve --open` command. |
+| No tab opens | Check the [launcher log](docs/LAUNCHER.md#first-session) immediately for the private one-minute launch file. |
+| Startup reports a busy port or missing programs | Run `status`, then [doctor](docs/LAUNCHER.md#check-your-installation) while stopped. Check the PostgreSQL bin directory and configured ports. |
 | Missing UI or stale assets | Rebuild the web bundle and the tagged executable, then restart the service. |
-| Connection rejected after a restart | Check the current server token, database role and numeric loopback address. |
+| Connection rejected after a restart | Use the new tab. For manual API access check the current token, application role and numeric loopback address. |
 | Database configuration rejected | Check role, URL and SSL mode. Start a clean shell without ambient `PG*` variables, including empty ones. |
 | Compare is disabled | Select two captures of the same device with distinct times, earlier first. |
 | PostgreSQL tests show SKIP | Set `NETDOCTOR_TEST_DATABASE_URL` only for a dedicated, disposable test database. |

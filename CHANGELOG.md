@@ -5,6 +5,8 @@
 The initial experimental candidate uses the local build identifier
 `v0.1.0-experimental`. No tag or publication is implied.
 
+- Team View adds redacted local exports and optional operator-approved,
+  read-only LAN sessions with single-use QR invitations.
 - Private Windows and Linux archives include platform-specific checksums,
   notices and synthetic reports. Added package upgrade and rollback tests.
 - GNS3 project import, optional read-only controller access and saved audit

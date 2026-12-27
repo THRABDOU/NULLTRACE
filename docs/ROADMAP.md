@@ -1,7 +1,7 @@
 # NULLTRACE roadmap
 
-The current goal is to verify self-contained Windows and Linux packages.
-Team View is available for testing on an authorized LAN.
+The Windows and Linux package checks and source installation rehearsal
+are recorded below. Public binary distribution requires a separate owner decision.
 
 [Start from source](../README.md#install-from-source) · [Test guide](TESTING.md) · [Release checklist](RELEASE.md)
 
@@ -107,7 +107,7 @@ stores and native Windows sharing remain unverified.
 
 ### 7. Packaging and distribution
 
-**Packaging and rollback automation implemented.** [Private staging](RELEASE.md#private-archive-checks)
+**[Windows and Linux package tests passed](https://github.com/THRABDOU/NULLTRACE/actions/runs/52067335194).** [Private staging](RELEASE.md#private-archive-checks)
 builds separate Windows and Linux archives. The [package tests](TESTING.md#package-verification)
 cover isolated execution, demo and connected dashboards, restart and rollback.
 Linux passed the empty-filesystem check and PostgreSQL 19 rehearsal. Hosted
@@ -120,13 +120,15 @@ procedure. Verify the local demo and persistent dashboard independently.
 
 ### 8. Release documentation and CI
 
-Rehearse the installation instructions from a fresh checkout. Review
-troubleshooting, screenshots, compatibility and known limitations. Verify
-Windows, Linux and PostgreSQL jobs against the exact release candidate.
+**[Source rehearsal completed for `c3477b3`](RELEASE.md#source-installation-rehearsal).**
+The fresh Linux checkout covered demo, CLI, launcher and manual history.
+Documentation and synthetic screenshots were reviewed against this build.
+Windows, Ubuntu and PostgreSQL CI passed for that revision. Repeat all
+three jobs on the revision selected for publication.
 
 ### 9. Experimental release
 
-Review the [release checklist](RELEASE.md), unresolved risks and test
+Review the [draft release notes](EXPERIMENTAL.md), [release checklist](RELEASE.md), unresolved risks and test
 evidence with the owner. Obtain explicit approval for the revision,
 version and artifacts before tagging or distributing binaries.
 `v0.1.0-experimental` is a candidate label.

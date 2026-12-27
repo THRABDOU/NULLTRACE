@@ -7,24 +7,42 @@ host or connect to real equipment on the basis of these results.
 
 ## What has been exercised
 
-The [public source repository](https://github.com/THRABDOU/NULLTRACE) has
-[hosted CI results for the original publication](https://github.com/THRABDOU/NULLTRACE/actions/runs/49115841055).
-Recheck every candidate revision. The development results below do not
-certify a particular binary distribution. See [upcoming milestones](ROADMAP.md).
+The [source revision `c3477b3`](https://github.com/THRABDOU/NULLTRACE/commit/c3477b35c8e8b6b8d9d86252172c30a2df10dcd9)
+passed [Windows, Ubuntu and PostgreSQL CI](https://github.com/THRABDOU/NULLTRACE/actions/runs/52067335194).
+The [rehearsal record](#source-installation-rehearsal) covers that revision.
+Check every new candidate separately before distribution.
 
 | Area | Evidence | Remaining limit |
 | --- | --- | --- |
-| Windows amd64 | Native Go and race tests, packaged command smoke, browser tests and PostgreSQL integration | Recheck current desktop behavior on Windows |
-| Linux amd64 | Kali container builds, race tests, six fuzz checks and Chromium checks | Clean desktop installation and physical network validation pending |
+| Windows amd64 | Native Go tests, packaged CLI, Edge demo, saved sites, upgrade and rollback | Interactive desktop sign-in and an installation without developer tools remain unverified |
+| Linux amd64 | Kali source rehearsal, isolated offline package, hosted race and fuzz tests, browser and rollback checks | Clean desktop installation and physical network validation pending |
 | Cisco IOS-style VLAN and CDP | Offline fixtures and controlled SSH test doubles | Zero physical devices, models or firmware versions verified |
 | Discovery and cancellation | Synthetic scope, blocked-probe cancellation, storage and authorization tests | No real network campaign |
-| History and dashboard | Snapshot comparisons, stored audits, JSON and HTML, missing evidence and keyboard tests | No multi-user or remote operation |
+| History and dashboard | Snapshot comparisons, stored audits, JSON and HTML, missing evidence and keyboard tests | Single local operator. Team View offers separately approved read-only access |
 | Incident ranking | Supplied synthetic case evidence | No measured diagnostic accuracy or field timing |
 
 The [mismatch example](examples/synthetic-mismatch.json) reports a VLAN
 difference on an observed synthetic pair. [Incomplete evidence](examples/synthetic-incomplete.json)
 shows why a missing observation cannot support a pass. These are regression
 examples, not independent field measurements.
+
+### Source installation rehearsal
+
+On 27 December 2026 a fresh GitHub clone on Kali Linux x86-64 used Go
+1.27.5, Node.js 26.15.0, npm 12.2.3 and disposable PostgreSQL 19.0.
+Local toolchains and dependency caches were available.
+
+| Check | Observed result |
+| --- | --- |
+| Offline CLI | Module verification and build passed. The mismatch failed as expected. Incomplete JSON matched the checked-in example. Both incident examples ran. |
+| Synthetic UI | 34 web tests and the Chromium suite passed. Reviewed the [desktop](examples/dashboard.png) and [narrow](examples/phone.png) views with synthetic data. |
+| Connected launcher | Doctor, first build, sign-in, disconnect, reconnect, stop and verified backup passed. A test file handler passed the temporary launch page to headless Chromium. |
+| Manual history | The README walkthrough imported a site, recorded two synthetic audits, listed snapshots and exported HTML with the application role. |
+| Dependency checks | npm and govulncheck reported no known vulnerabilities in the tested inputs. Gitleaks reported no findings in the scanned history. Repeat scans on release day. |
+
+The browser checks used a temporary profile. Native desktop file handling,
+independent phone trust, live GNS3 appliances and physical switch compatibility
+remain unverified. Do not infer device support from synthetic results.
 
 ## Build and install locally
 
@@ -155,7 +173,7 @@ with the owner. No such field data has been collected.
 | Symptom | Action |
 | --- | --- |
 | Missing embedded dist assets | Run the web build before compiling with the dashboard tag |
-| Connection refused or invalid token | Verify the numeric loopback URL, current process token and database setup |
+| Connection refused or invalid token | Check launcher status and use the latest signed-in tab. For manual access verify the numeric loopback URL, token and application role. |
 | HTTP 403 | Check exact origin and approved operation scope. Keep protections enabled |
 | Incomplete or unknown finding | Inspect source lines, parser capability and reciprocal evidence |
 | Host key mismatch | Stop and reverify identity independently |

@@ -760,10 +760,12 @@ section > p {
   }
 }
 @media (max-width: 680px) {
+  .bar .exitDemo,
   .bar a {
     font-size: 12px;
     padding: 8px;
   }
+  .bar .exitDemo svg,
   .bar a svg,
   nav svg {
     display: none;

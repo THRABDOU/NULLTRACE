@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Network,
   Plug,
+  Power,
   RefreshCw,
   Server,
   ShieldAlert,
@@ -49,7 +50,19 @@ import type { Lab } from "./demo";
 import { SampleContext, Capture } from "./Capture";
 import s from "./style.module.css";
 
-const demo = new URLSearchParams(location.search).get("demo") === "1";
+const query = new URLSearchParams(location.search);
+const demo = query.get("demo") === "1";
+const desktop = demo ? query.get("desktop") : null;
+
+async function demoControl(action: "ping" | "exit") {
+  const response = await fetch("/demo/" + action, {
+    method: "POST",
+    headers: { "X-Nulltrace-Demo": desktop! },
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (response.status !== 204) throw Error("Demo unavailable");
+}
 const nav = {
   Overview: LayoutDashboard,
   Inventory: Server,
@@ -111,6 +124,34 @@ async function startDashboard() {
 }
 
 function App({ initial, message }: { initial: string; message: string }) {
+  const [demoState, setDemoState] = useState<"open" | "stopped" | "lost">(
+    "open",
+  );
+  useEffect(() => {
+    if (!desktop || demoState !== "open") return;
+    let active = true;
+    const ping = () => {
+      void demoControl("ping").catch(() => {
+        if (active) setDemoState("lost");
+      });
+    };
+    ping();
+    const timer = window.setInterval(ping, 30000);
+    window.addEventListener("pageshow", ping);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("pageshow", ping);
+    };
+  }, [demoState]);
+  async function exitDemo() {
+    try {
+      await demoControl("exit");
+      setDemoState("stopped");
+    } catch {
+      setDemoState("lost");
+    }
+  }
   const [gns3, openLab] = useState(demo && location.hash === "#gns3");
   const [token, connect] = useState(initial);
   const [paused, pause] = useState(() =>
@@ -246,6 +287,22 @@ function App({ initial, message }: { initial: string; message: string }) {
     location.replace("/");
   }
 
+  if (demoState !== "open")
+    return (
+      <main className={s.login}>
+        <section>
+          {brand}
+          <h1>
+            {demoState === "stopped" ? "Demo stopped" : "Demo disconnected"}
+          </h1>
+          <p>
+            {demoState === "stopped"
+              ? "You can close this tab. Open the NULLTRACE executable again to start a new demo."
+              : "The local demo is unavailable. Reopen the NULLTRACE executable to start again."}
+          </p>
+        </section>
+      </main>
+    );
   if (!token && !demo)
     return (
       <main className={s.login}>
@@ -338,18 +395,25 @@ function App({ initial, message }: { initial: string; message: string }) {
             </button>
           </nav>
           <b>● {demo ? "Demo mode" : "Local API"}</b>
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!demo) {
-                e.preventDefault();
-                void disconnect();
-              }
-            }}
-          >
-            <Plug />
-            {demo ? "Connect" : "Disconnect"}
-          </a>
+          {desktop ? (
+            <button type="button" className={s.exitDemo} onClick={exitDemo}>
+              <Power />
+              Exit demo
+            </button>
+          ) : (
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!demo) {
+                  e.preventDefault();
+                  void disconnect();
+                }
+              }}
+            >
+              <Plug />
+              {demo ? "Connect" : "Disconnect"}
+            </a>
+          )}
         </div>
       </div>
       <main>

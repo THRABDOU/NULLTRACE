@@ -23,6 +23,20 @@ API key or real switches are needed.
 > To see the dashboard below, get the **ZIP in step 1**. You can leave
 > `nulltrace-lab` alone.
 
+<details>
+<summary>Testing the new standalone demo in a development build</summary>
+
+If your package is labeled **v0.1.1-dev**, extract it and open
+`nulltrace-linux-amd64` or `nulltrace-windows-amd64.exe`. On Linux,
+choose **Run** if prompted. The browser opens Arcade Lab. No setup or
+sign-in is needed. If the browser doesn't open, use the address printed
+by the program. Choose **Exit demo** to stop. Open the file again to restart.
+
+This feature is still under test. The public v0.1.0-experimental release
+uses the instructions below.
+
+</details>
+
 ## Install from source
 
 ### 1. Download the dashboard

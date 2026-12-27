@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Opening the dashboard executable starts a standalone synthetic demo.
+  Use **Exit demo** to stop it. The demo runs without a database, access
+  token, Go or Node.js. The `serve` command still opens saved history.
+
 ## [v0.1.0-experimental](https://github.com/THRABDOU/NULLTRACE/releases/tag/v0.1.0-experimental) · 2026-12-27
 
 First public prerelease for Windows and Linux x86-64.

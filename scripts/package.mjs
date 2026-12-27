@@ -22,7 +22,11 @@ assert.equal(
   "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "Expected the official Apache License 2.0 text",
 );
-const version = "v0.1.0-experimental";
+const version = readFileSync(
+  join(import.meta.dirname, "package-version.txt"),
+  "utf8",
+).trim();
+assert.match(version, /^v[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?$/);
 const targets = {
   windows: "nulltrace-windows-amd64.exe",
   linux: "nulltrace-linux-amd64",
@@ -149,7 +153,23 @@ for (const name of ["NOTICE", "THIRD_PARTY_NOTICES.md"])
   add(name, readFileSync(join(root, name)));
 add(
   "EXPERIMENTAL.txt",
-  "NULLTRACE — Network Diagnostic Engine\nTrace the unseen.\nExperimental build. Hardware support unverified. Review docs/RELEASE.md in the source tree before use. See LICENSE, NOTICE, THIRD_PARTY_NOTICES.md and THIRD-PARTY.txt.\n",
+  `NULLTRACE ${version} — Experimental build
+Trace the unseen.
+
+1. Extract the archive and verify SHA256SUMS before running anything.
+2. Open nulltrace-windows-amd64.exe on Windows or run nulltrace-linux-amd64
+   on Linux. If your Linux file manager prompts you, choose Run.
+   Terminal fallback on Linux: ./nulltrace-linux-amd64
+3. Your browser opens Arcade Lab. If it does not, open the local address
+   printed in the program window. Keep that window open during the demo.
+4. Choose Start guided tour. To keep a copy of the sample findings,
+   choose Export report, then Download.
+5. Choose Exit demo to stop. Reopen the program to start again.
+
+No database or sign-in is required. This demo uses synthetic data.
+Saved history requires separate PostgreSQL setup. Hardware support
+is unverified. See LICENSE, NOTICE, THIRD_PARTY_NOTICES.md and THIRD-PARTY.txt.
+`,
 );
 function digest(name) {
   return createHash("sha256")

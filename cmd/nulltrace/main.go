@@ -11,6 +11,7 @@ import (
 
 	"nulltrace/internal/app"
 	"nulltrace/internal/config"
+	"nulltrace/web"
 )
 
 // A development build is not a public release. Release automation may set this
@@ -28,6 +29,7 @@ const usage = `NULLTRACE — Network Diagnostic Engine
 Trace the unseen.
 Experimental local network diagnostics
 Usage:
+  nulltrace demo  (dashboard builds also open the demo with no arguments)
   nulltrace serve [--open] [--listen 127.0.0.1:8080] [--live-site <UUID> --approval <hash> [--user <name> --known-hosts <file>]]
   nulltrace investigate --offline <scenario> --input <case.json>
   nulltrace investigate --site <UUID> --input <case.json>
@@ -67,6 +69,9 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	if (len(args) == 0 && web.Embedded) || (len(args) == 1 && args[0] == "demo") {
+		return demo(stdout, stderr)
+	}
 	if len(args) > 0 && args[0] == "serve" {
 		return serve(args[1:], stdout, stderr)
 	}
@@ -149,7 +154,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	// Do not echo arbitrary arguments: a mistaken command could include a secret.
-	fmt.Fprintln(stderr, "error: expected version, config check, audit --offline, or help")
+	fmt.Fprintln(stderr, "error: missing or invalid command. Run nulltrace help for usage.")
 	io.WriteString(stderr, usage)
 	return 2
 }

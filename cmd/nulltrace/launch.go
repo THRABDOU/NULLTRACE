@@ -38,6 +38,20 @@ func openDashboard(ctx context.Context, host string, s *api.Server, stderr io.Wr
 	defer os.RemoveAll(filepath.Dir(path))
 	ctx, cancel := context.WithTimeout(ctx, api.LaunchLifetime)
 	defer cancel()
+	cmd := browserCommand(path)
+	if err := cmd.Start(); err != nil {
+		fmt.Fprintln(stderr, "Open this private file within one minute:", path)
+	} else {
+		go func() {
+			if cmd.Wait() != nil && ctx.Err() == nil {
+				fmt.Fprintln(stderr, "Browser launch failed. Open the temporary file before it expires:", path)
+			}
+		}()
+	}
+	<-ctx.Done()
+}
+
+func browserCommand(path string) *exec.Cmd {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
@@ -54,14 +68,5 @@ func openDashboard(ctx context.Context, host string, s *api.Server, stderr io.Wr
 			cmd.Env = append(cmd.Env, v)
 		}
 	}
-	if err := cmd.Start(); err != nil {
-		fmt.Fprintln(stderr, "Open this private file within one minute:", path)
-	} else {
-		go func() {
-			if cmd.Wait() != nil && ctx.Err() == nil {
-				fmt.Fprintln(stderr, "Browser launch failed. Open the temporary file before it expires:", path)
-			}
-		}()
-	}
-	<-ctx.Done()
+	return cmd
 }

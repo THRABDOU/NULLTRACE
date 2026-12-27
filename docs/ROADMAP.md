@@ -133,6 +133,23 @@ three jobs on the revision selected for publication.
 The two archive hashes matched the locally verified builds. See the
 [release notes](EXPERIMENTAL.md) for known limitations.
 
+### 10. Open the demo from the executable
+
+**In development.** Make the first run work without a terminal command,
+Node.js, Go, PostgreSQL, sign-in or network access beyond loopback.
+
+1. Open the extracted executable to launch Arcade Lab in the default
+   browser. Keep a local URL available if automatic launch fails.
+2. Provide the guided tour, offline GNS3 import and report download.
+   Keep saved history, operator actions and LAN sharing separate.
+3. Stop with **Exit demo** and shut down after the last tab stops checking
+   in. Confirm that reopening the executable starts a fresh demo.
+4. [Verify the extracted package](TESTING.md#standalone-demo) on Linux and
+   Windows, including a manual launch from each desktop file manager.
+
+The published v0.1.0-experimental packages still require a command.
+The new behavior is confined to development builds pending validation.
+
 ## Longer-term ideas
 
 Additional vendor adapters, LLDP, new rules, historical trends, topology

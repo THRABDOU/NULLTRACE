@@ -131,8 +131,12 @@ try {
   // The native CI job stages one candidate before this test. The previous
   // launcher just built its own dashboard, so package that revision too.
   if (process.env.GITHUB_ACTIONS === "true" && previous !== root) {
+    const version = readFileSync(
+      join(import.meta.dirname, "package-version.txt"),
+      "utf8",
+    ).trim();
     const stages = readdirSync(join(root, "bin")).filter((name) =>
-      name.startsWith("v0.1.0-experimental-"),
+      name.startsWith(version + "-"),
     );
     assert.equal(stages.length, 1, "Expected one clean CI package stage");
     const output = run(process.execPath, ["scripts/package.mjs"], previous);

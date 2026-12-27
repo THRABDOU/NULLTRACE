@@ -1,5 +1,20 @@
 # Engineering decisions
 
+## Launch the sample dashboard without a database
+
+Dashboard builds with no arguments and the explicit `demo` command serve
+the existing embedded UI on an available IPv4 loopback port. This separate
+handler has no operator API, database configuration, controller or sharing
+listener. It opens the browser through the same OS helper as the desktop
+launcher. There is no launch credential.
+
+The standalone page replaces Connect with Exit demo. Its two control
+requests require the expected host, same origin and per-run identifier
+so an old tab cannot close a newer demo on a reused port. Each active
+page checks in every 30 seconds. After three minutes with no check-in,
+including an abandoned launch, the server stops. The Vite demo and
+database-backed dashboard keep their existing connection controls.
+
 ## Stage separate archives for each platform
 
 The build host uses tar with an explicit file list. Each archive has one

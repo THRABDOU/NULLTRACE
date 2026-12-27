@@ -124,6 +124,29 @@ extracted directory is on the application's search path. The test harness
 itself uses Node and PostgreSQL tools. For a separate manual check see the
 [clean-machine rehearsal](RELEASE.md#clean-machine-and-rollback-rehearsal).
 
+## Standalone demo
+
+For Milestone 10, build the web assets and run
+`go test -race -tags dashboard ./cmd/nulltrace -run TestDemo`.
+The tests exercise the loopback server, origin and instance checks,
+unavailable operator routes, shutdown, interruption and idle expiry.
+
+The [package rehearsal](#package-verification) now launches the extracted
+candidate without arguments before initializing PostgreSQL. On Linux,
+a temporary xdg-open helper records the URL. The harness checks the demo
+in a browser, reloads, exports HTML, clicks **Exit demo** and confirms
+the process and listener stop. The test runner needs development tools.
+The launched demo gets no database or runtime dependencies on its PATH.
+
+For desktop acceptance, extract a verified development archive to a new
+folder. With no development tools installed, open the executable in File
+Explorer or a Linux file manager. Confirm Arcade Lab opens in the default
+browser, no API token is requested and the guided tour works. Export a
+report and try importing a synthetic GNS3 project. Exit, then open the
+executable again. Close the browser tab and check that the process stops
+within about three minutes. Record OS, browser and any file manager
+permission prompts. A simulated browser handoff does not verify this step.
+
 ## Desktop upgrade checks
 
 Use an isolated checkout with Node.js 24 or newer. Set `NULLTRACE_PG_BIN`

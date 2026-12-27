@@ -11,6 +11,7 @@ import (
 
 	"nulltrace/internal/app"
 	"nulltrace/internal/domain"
+	"nulltrace/web"
 )
 
 func TestRun(t *testing.T) {
@@ -31,7 +32,7 @@ func TestRun(t *testing.T) {
 		{"help", []string{"help"}, 0, usage},
 		{"short help", []string{"-h"}, 0, usage},
 		{"long help", []string{"--help"}, 0, usage},
-		{"no command", nil, 2, ""},
+		{"invalid demo argument", []string{"demo", "--listen"}, 2, ""},
 		{"unknown", []string{"synthetic-secret"}, 2, ""},
 		{"extra version arg", []string{"version", "synthetic-secret"}, 2, ""},
 		{"reject server credential argument", []string{"serve", "--password", "synthetic-secret"}, 2, ""},
@@ -41,6 +42,13 @@ func TestRun(t *testing.T) {
 		{"missing file", []string{"config", "check", filepath.Join(dir, "missing")}, 1, ""},
 		{"empty path", []string{"config", "check", ""}, 2, ""},
 		{"extra check arg", []string{"config", "check", bad, "extra"}, 2, ""},
+	}
+	if !web.Embedded {
+		for _, args := range [][]string{nil, {"demo"}} {
+			if run(args, &bytes.Buffer{}, &bytes.Buffer{}) != 2 {
+				t.Fatal("CLI-only build must reject demo startup")
+			}
+		}
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

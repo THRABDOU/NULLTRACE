@@ -1,5 +1,58 @@
 # Progress
 
+## 2026-12-27 Milestone 10 · Standalone browser demo
+
+Dashboard-enabled executables open a synthetic local demo with no arguments
+or with `demo`. The CLI-only build keeps its command requirement. Added
+cmd/nulltrace/demo.go and demo_test.go, updated main.go, main_test.go and
+launch.go, and added the standalone lifecycle and exit control to
+web/src/main.tsx and style.module.css. See DECISIONS for the shutdown and
+isolation model. Updated CHANGELOG, README, ROADMAP, TESTING and LAUNCHER.
+
+Updated scripts/package.mjs, launcher-lifecycle.mjs, package-isolation.sh
+and package-rollback.mjs. scripts/package-version.txt gives private stages
+the development label `v0.1.1-dev`. The published archive was left intact.
+
+```sh
+source .tools/env.sh
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+gofmt -l cmd/nulltrace
+npm --prefix web run format:check
+npm --prefix web run build
+npm --prefix web run test:ci
+npm --prefix web run test:browser
+node --test scripts/launcher.test.mjs
+go vet ./...
+go test -count=1 ./...
+go vet -tags dashboard ./...
+go test -race -tags dashboard -count=1 ./...
+go test ./internal/config -run='^$' -fuzz=FuzzDecode -fuzztime=3s -parallel=1
+go build -trimpath -tags dashboard -o .cache/nulltrace-demo ./cmd/nulltrace
+GOOS=windows GOARCH=amd64 go build -trimpath -tags dashboard -o .cache/nulltrace-demo.exe ./cmd/nulltrace
+node scripts/package.mjs >.cache/m10-pack.log 2>&1
+source .tools/pg-env.sh
+export NULLTRACE_PG_BIN="$PGBIN"
+unset PGBIN
+stage=$(sed -n 's/^Verified private staging directory //p' .cache/m10-pack.log)
+previous=$(sed -n 's/^Verified private staging directory //p' .cache/m7-old.log)
+bash scripts/package-isolation.sh "$stage"
+node scripts/package-rollback.mjs "$previous" "$stage"
+git diff --check
+GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs
+```
+
+Linux checks passed including 34 web tests, seven launcher tests, Go race
+and fuzz smoke, browser regression, both archive builds, no-argument launch,
+report export, listener shutdown, PostgreSQL 19 restart and rollback against
+the previously staged b0dafc9 build. Checked demo handler origin, host and
+instance rejection and tested idle expiry with a shortened timeout.
+
+Extracted and verified the Linux development package separately in
+`~/Documents/NULLTRACE-demo`. The local `node .cache/m10-open.mjs` harness
+exercised both launch forms via the system xdg-open with a temporary browser
+handler, followed the URL in headless Chromium, imported synthetic GNS3
+wiring and exited. Next verify actual file manager launch on Linux and
+Windows. Windows was cross-compiled only. No public release was made.
 ## 2026-12-27 First use from the public ZIP
 
 Updated README.md, docs/EXPERIMENTAL.md, docs/LAUNCHER.md and

@@ -26,7 +26,11 @@ const [before, after] = process.argv.slice(2).map((p) => resolve(p));
 const win = process.platform === "win32";
 const platform = win ? "windows" : "linux";
 const binary = "nulltrace-" + platform + "-amd64" + (win ? ".exe" : "");
-const archive = "nulltrace-v0.1.0-experimental-" + platform + "-amd64.tar.gz";
+const version = readFileSync(
+  join(import.meta.dirname, "package-version.txt"),
+  "utf8",
+).trim();
+const archive = `nulltrace-${version}-${platform}-amd64.tar.gz`;
 function verify(stage, name) {
   const hash = createHash("sha256")
     .update(readFileSync(join(stage, name)))
@@ -103,7 +107,7 @@ function migrate(dir) {
     env: env(dir, "candidate", "migrator", owner),
   });
 }
-async function dashboard(url, key, expected) {
+async function openBrowser() {
   const { chromium } =
     await import("../web/node_modules/playwright-core/index.mjs");
   const channel =
@@ -113,11 +117,83 @@ async function dashboard(url, key, expected) {
         ? "msedge"
         : "chrome"
       : undefined;
-  const browser = await chromium.launch({
+  return chromium.launch({
     channel,
     executablePath: process.env.CHROME_PATH,
     timeout: 15000,
   });
+}
+async function standalone() {
+  // The only Linux program available on PATH records the browser handoff.
+  const opener = join(temp, "desktop");
+  mkdirSync(opener);
+  if (!win)
+    writeFileSync(
+      join(opener, "xdg-open"),
+      '#!/bin/sh\nprintf "%s" "$1" > "$HOME/opened"\n',
+      { mode: 0o700 },
+    );
+  const child = spawn(join(next, binary), [], {
+    cwd: next,
+    windowsHide: true,
+    timeout: 60000,
+    stdio: ["ignore", "pipe", "inherit"],
+    env: {
+      HOME: temp,
+      USERPROFILE: temp,
+      PATH: opener,
+      ...(win ? { SystemRoot: process.env.SystemRoot } : {}),
+      NULLTRACE_DATABASE_URL: "invalid",
+      NULLTRACE_TEAM_ADDR: "invalid",
+      NULLTRACE_GNS3_URL: "invalid",
+    },
+  });
+  const done = once(child, "exit");
+  try {
+    const [line] = await Promise.race([once(child.stdout, "data"), done]);
+    const match = String(line).match(
+      /^NULLTRACE demo: (http:\/\/127\.0\.0\.1:\d+\/\?demo=1&desktop=\w+)/,
+    );
+    assert(match, "No standalone loopback URL");
+    const url = match[1];
+    const browser = await openBrowser();
+    try {
+      if (!win) assert.equal(readFileSync(join(temp, "opened"), "utf8"), url);
+      const page = await browser.newPage();
+      page.setDefaultTimeout(8000);
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      await page.goto(url);
+      await button("Start guided tour").waitFor();
+      assert.equal(await page.getByLabel("API token").count(), 0);
+      assert.equal(await page.getByText("Connect", { exact: true }).count(), 0);
+      assert.equal(
+        (await page.request.get(new URL("/api/v1/sites", url).href)).status(),
+        404,
+      );
+      await page.reload();
+      await button("Export report").click();
+      const saved = page.waitForEvent("download");
+      await button("Download").click();
+      const file = await saved;
+      assert.match(readFileSync(await file.path(), "utf8"), /DIST-01/);
+      await page.keyboard.press("Escape");
+      await button("Exit demo").click();
+      await page.getByText("Demo stopped", { exact: true }).waitFor();
+      assert.equal((await done)[0], 0);
+      await assert.rejects(fetch(url, { signal: AbortSignal.timeout(2000) }));
+      console.log(
+        "Verified no-argument demo, report export and exit before database setup.",
+      );
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await done;
+  }
+}
+async function dashboard(url, key, expected) {
+  const browser = await openBrowser();
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(8000);
@@ -213,6 +289,7 @@ try {
   execFileSync("tar", ["-xzf", join(after, archive), "-C", next]);
   assert.equal(verify(next, binary), newHash);
   if (!win) for (const dir of [prev, next]) chmodSync(join(dir, binary), 0o700);
+  await standalone();
   const file = join(temp, "password");
   writeFileSync(file, admin + "\n", { mode: 0o600 });
   pg("initdb", [

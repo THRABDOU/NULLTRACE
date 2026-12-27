@@ -2,7 +2,8 @@
 # Run the native commands in an empty Linux filesystem with no network.
 set -euo pipefail
 stage=$(realpath "${1:?Pass a trusted staging directory}")
-archive=nulltrace-v0.1.0-experimental-linux-amd64.tar.gz
+version=$(cat "$(dirname "$0")/package-version.txt")
+archive=nulltrace-$version-linux-amd64.tar.gz
 dir=$(mktemp -d)
 trap 'rm -rf -- "$dir"' EXIT
 cd "$stage"
@@ -15,7 +16,7 @@ isolated_nulltrace() {
   bwrap --unshare-all --die-with-parent --clearenv --ro-bind "$dir" /app \
     --dev /dev --proc /proc --tmpfs /tmp --chdir /app /app/nulltrace-linux-amd64 "$@"
 }
-test "$(isolated_nulltrace version)" = "nulltrace v0.1.0-experimental"
+test "$(isolated_nulltrace version)" = "nulltrace $version"
 for scenario in matching mismatch exception incomplete; do
   isolated_nulltrace audit --offline "$scenario" --json | cmp - "synthetic-$scenario.json"
 done

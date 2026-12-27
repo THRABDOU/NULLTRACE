@@ -26,7 +26,7 @@ a system service. On Linux, install `xdg-open` for automatic browser launch.
 
 Both wrappers use the same launcher as `node scripts/launcher.mjs`.
 For example, `node scripts/launcher.mjs start` works on both systems.
-Only the launcher defaults to `start`. The downloaded executable requires
+Only the launcher defaults to `start`. The public v0.1.0-experimental executable requires
 a command such as `audit --offline matching`.
 
 ## Check your installation

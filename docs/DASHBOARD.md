@@ -76,7 +76,7 @@ link and matching local observation are present. An unmatched peer stays unknown
 ## Setup
 
 Follow [the first-time setup](../README.md#install-from-source) to get the
-source folder. Open a terminal in `NULLTRACE` and run this command on
+source folder. Open a terminal in the folder containing `scripts` and run this command on
 Linux or Windows.
 
 ```sh

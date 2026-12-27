@@ -1,15 +1,29 @@
 # NULLTRACE v0.1.0-experimental
 
-## Do you want the browser dashboard?
+## First time? Open the dashboard
 
-Use the [dashboard setup guide](https://github.com/THRABDOU/NULLTRACE#install-from-source).
-The browser demo runs from the source folder with Node.js and npm.
-The [desktop launcher](https://github.com/THRABDOU/NULLTRACE#desktop-launcher)
-also sets up a local database for saved history.
+1. [Download the dashboard ZIP](https://github.com/THRABDOU/NULLTRACE/archive/refs/tags/v0.1.0-experimental.zip)
+   and extract it once. Open the folder containing `scripts`, `web` and `go.mod`.
+2. Install [Node.js 24 or newer with npm](https://nodejs.org/en/download)
+   if you don't already have it. Open a terminal in that folder.
+3. Run the following command and keep the terminal open.
 
-**The downloads below are command-line programs.** Running the file
-without a command displays an error and a list of commands. This is
-expected for this version. Double-clicking it won't start the dashboard.
+```sh
+node scripts/launcher.mjs demo
+```
+
+Wait for the local address. Open [Arcade Lab](http://127.0.0.1:4173/?demo=1)
+and select **Start guided tour**. After **Finish tour**, choose **Export report**
+and **Download** to save a sample report. Press **Ctrl+C** in the terminal to
+stop. Repeat step 3 to start again.
+
+**That's all you need for the demo.** See the [full walkthrough](https://github.com/THRABDOU/NULLTRACE#start-here)
+for help or the [desktop launcher](https://github.com/THRABDOU/NULLTRACE#desktop-launcher)
+to save your own inventory.
+
+The `.tar.gz` downloads below are for terminal users. If you already have
+`nulltrace-lab`, running the executable by itself prints **Usage**. You
+can run the sample audit below or use the ZIP above to open the demo.
 
 ## Choose an archive
 
@@ -21,6 +35,20 @@ If you already extracted and verified the files, open a terminal in
 `nulltrace-lab` and skip to **Run the test** for your platform.
 
 ### Linux
+
+**Check your folder first.** Run `pwd` and `ls`. If you downloaded the
+archive into `~/Documents`, use this table to find your next step.
+
+| What you see | What to do |
+| --- | --- |
+| The `.tar.gz` file and `SHA256SUMS` | Start at step 2. |
+| `nulltrace-linux-amd64` and sample JSON files | You already extracted the program. If the checks passed, go to step 4. |
+| An empty `nulltrace-lab/nulltrace-lab` | Run `cd ..` once and check `ls` again. |
+| `scripts`, `web` and `go.mod` | This is the source folder. Use the [dashboard guide](https://github.com/THRABDOU/NULLTRACE#try-the-dashboard) to open the browser demo. |
+
+The two files named `SHA256SUMS` check different things. The one beside
+the download checks the archive. The one inside `nulltrace-lab` checks the
+extracted files. You only need to extract the archive once.
 
 **1. Download both files into the same new folder.**
 

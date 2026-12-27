@@ -5,7 +5,7 @@ The launcher is in the source folder containing `scripts` and `web`.
 If you downloaded only the Windows or Linux executable, use the
 [terminal guide](EXPERIMENTAL.md) or get the source folder for the launcher.
 
-Run the launcher from the `NULLTRACE` folder under your own desktop account.
+Run the launcher from the folder containing `scripts` under your own desktop account.
 Use Node.js 24 or newer with npm. For saved history, install Go as specified in
 [go.mod](../go.mod) and the PostgreSQL 17, 18 or 19 **server tools**.
 Include `postgres`, `initdb`, `pg_ctl` and `psql` from the same installation.

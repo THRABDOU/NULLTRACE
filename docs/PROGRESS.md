@@ -1,5 +1,28 @@
 # Progress
 
+## 2026-12-27 First use from the public ZIP
+
+Updated README.md, docs/EXPERIMENTAL.md, docs/LAUNCHER.md and
+docs/DASHBOARD.md to give first-time users one path to the sample
+dashboard, a guided investigation, an offline HTML report and steps
+for stopping and reopening the demo. Moved Git setup to the contributor
+section. Saved inventory remains a separate optional workflow.
+
+Downloaded the public v0.1.0-experimental source ZIP and extracted it
+with `unzip -q source.zip`. Used a fresh Linux home and npm cache with
+the verified Node.js 26.15.0 Linux x64 distribution and bundled npm
+11.21.3. No private toolchain setup script was sourced for this test.
+In NULLTRACE-0.1.0-experimental ran `node --version`, `npm --version` and
+`BROWSER=none NULLTRACE_DEMO_PORT=4174 node scripts/launcher.mjs demo`.
+The port override kept the existing demo on 4173 available.
+
+Headless Chromium opened Arcade Lab, stepped through the tour, opened
+Allowed VLAN mismatch and downloaded nulltrace-demo-audit.html. After
+Ctrl+C, offline Chromium opened the report and displayed DIST-01 and
+SW-01. Checked local Markdown links, ran `git diff --check` and
+`GITLEAKS_PATH="$PWD/.tools/bin/gitleaks" node scripts/scan.mjs`.
+Windows shell instructions still need a manual walkthrough.
+
 ## 2026-12-27 Installation guide review
 
 Updated README.md, docs/EXPERIMENTAL.md, docs/DASHBOARD.md and

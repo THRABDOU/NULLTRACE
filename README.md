@@ -13,69 +13,99 @@ triggered it, compare saved captures, and export the evidence for review.
 
 ## Start here
 
-**Want the dashboard in the screenshot?** Start with the browser demo below.
-It uses sample data and needs no API key, database or network devices.
+**First time? Follow steps 1–4 to open the dashboard and save your first
+report.** This walkthrough uses sample switches. You only need Node.js
+with npm, a browser and internet access for setup. No Git, Go, PostgreSQL,
+API key or real switches are needed.
 
-| I want to… | Start with |
-| --- | --- |
-| Explore the dashboard or open a GNS3 project | [Browser demo](#install-from-source) |
-| Save my own inventory and audit history | [Dashboard with saved history](#desktop-launcher) |
-| Run a quick test in the terminal | [Windows or Linux download](#experimental-packages) |
-
-Already downloaded `nulltrace-linux-amd64` or `nulltrace-windows-amd64.exe`?
-Running it alone prints an error and **Usage**. That executable expects a command.
-The browser demo uses the **NULLTRACE source folder** instead.
-
-[Installation help](#troubleshooting) · [GNS3 labs](#explore-gns3-labs) · [Roadmap](docs/ROADMAP.md)
-
-![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
-
-[Narrow window preview](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
+> **Already extracted `nulltrace-lab`?** Keep it for [terminal tests](#experimental-packages).
+> The downloaded executable prints usage instructions when opened by itself.
+> To see the dashboard below, get the **ZIP in step 1**. You can leave
+> `nulltrace-lab` alone.
 
 ## Install from source
 
-### Get the dashboard files
+### 1. Download the dashboard
 
-Install [Node.js 24 or newer with npm](https://nodejs.org/en/download)
-and [Git](https://git-scm.com/downloads). Open a new Linux terminal or
-Windows PowerShell window. Use your regular account. You need internet
-access for the first setup.
+[**Download NULLTRACE v0.1.0-experimental as a ZIP**](https://github.com/THRABDOU/NULLTRACE/archive/refs/tags/v0.1.0-experimental.zip)
 
-Run these commands once in the folder where you want to keep NULLTRACE.
+Extract the ZIP once. Open the folder named `NULLTRACE-0.1.0-experimental`.
+You should see **scripts**, **web** and **go.mod** together. Keep this
+folder so you can start NULLTRACE again.
+
+If you already have a copy of the repository containing those three items,
+use that folder instead. You can skip the download.
+
+### 2. Check Node.js and npm
+
+Open a terminal **inside that folder**.
+
+- **Linux** — Right-click an empty area in the folder and choose **Open in Terminal**.
+- **Windows** — Open the folder in File Explorer, type `powershell` into the address bar and press Enter.
+
+Run these two commands.
 
 ```sh
-git clone https://github.com/THRABDOU/NULLTRACE.git
-cd NULLTRACE
+node --version
+npm --version
 ```
 
-**Already cloned it?** Open a terminal in the existing `NULLTRACE` folder.
-You should see `scripts`, `web` and `go.mod`. If you only see an executable
-and sample reports, you are in the release archive folder.
-
-Next choose the [demo](#try-the-dashboard) or [saved history](#desktop-launcher).
-Both work in Linux terminals and Windows PowerShell.
+You should see a Node.js version starting with **v24 or higher** and an npm
+version number. If either command is missing or Node.js is older, install
+[Node.js with npm](https://nodejs.org/en/download) for your operating system.
+Reopen the terminal in the same folder and repeat both checks. If PowerShell
+blocks `npm`, try `npm.cmd --version`.
 
 ## Try the dashboard
 
-From the `NULLTRACE` folder, run
+### 3. Start NULLTRACE
+
+Run this one command on Linux or Windows.
 
 ```sh
 node scripts/launcher.mjs demo
 ```
 
-Wait for the browser to open. If it doesn't, visit
-[http://127.0.0.1:4173/?demo=1](http://127.0.0.1:4173/?demo=1).
-You should see **Arcade Lab** and **DEMO MODE**. Leave the terminal open.
-Press **Ctrl+C** there to stop. Run the same command to return.
+The launcher downloads dependencies and builds the dashboard. The first
+run may take several minutes. Wait until you see a local address and
+**leave this terminal open**. If a browser tab doesn't open automatically,
+open [the dashboard on this computer](http://127.0.0.1:4173/?demo=1).
 
-1. In **Arcade Lab**, select **Start guided tour** to explore the topology.
-2. Open **Findings → Allowed VLAN mismatch → Jump to evidence**. Compare the
-   VLANs on DIST-01 Gi0/2 and SW-01 Gi0/1. Line numbers count from the start
-   of each command's output, including headers and blank rows.
-3. In **Snapshots**, compare the two DIST-01 captures. Use **Export report**
-   to preview the findings and download HTML for offline review.
-4. Choose **Browse labs → Missing VLAN** to inspect the two-switch case
-   used in the CLI example below.
+**Check that the page shows** **Arcade Lab**, **DEMO MODE**
+and **7 devices**. You can start exploring immediately. Leave **Connect**
+alone while using the sample data.
+
+![Synthetic dashboard showing a seven-device topology and two failed checks](docs/examples/dashboard.png)
+
+[Narrow window preview](docs/examples/phone.png) · [Example finding data](docs/examples/synthetic-mismatch.json) · [Incomplete observations](docs/examples/synthetic-incomplete.json)
+
+### 4. Find a problem and save a report
+
+1. On **Overview**, select **Start guided tour**. Follow **Next** through
+   Inventory and Topology to **Findings**.
+2. Open **Allowed VLAN mismatch**. Compare the two sides. **SW-01** allows
+   VLAN 10, while **DIST-01** also allows 20 and 30. The red **FAIL**
+   describes this sample configuration. The installation worked.
+3. Close the finding with **Esc**. Continue through Snapshots and Jobs,
+   then select **Finish tour**.
+4. On **Overview**, select **Export report**, keep **Engineering report · HTML**
+   selected and choose **Download**. Open the saved HTML file from your
+   browser's downloads. You can read it after stopping NULLTRACE.
+
+**You're done.** You can stop here. To explore a virtual lab, open
+[GNS3](#explore-gns3-labs). To save your own sites and audit history,
+use the [desktop launcher](#desktop-launcher) after stopping the demo.
+
+### Stop and reopen the demo
+
+- **Stop** — Press **Ctrl+C** in the terminal running the demo. Closing the
+  browser tab alone leaves the demo running.
+- **Reopen the tab** — If the terminal is still running, visit
+  [Arcade Lab](http://127.0.0.1:4173/?demo=1).
+- **Start another day** — Open a terminal in the same extracted folder
+  and repeat **step 3**. You don't need to download or extract the ZIP again.
+
+[Installation help](#troubleshooting) · [Command-line download](#experimental-packages) · [Roadmap](docs/ROADMAP.md)
 
 ## Desktop launcher
 
@@ -86,7 +116,7 @@ If the demo is running, stop it with **Ctrl+C** before starting this setup.
    for version 17, 18 or 19. The launcher creates its own local database.
    You don't need to create a database, user or API token yourself.
 2. On Linux, make sure `xdg-open` is installed. Open a new terminal in the
-   `NULLTRACE` folder and check the installation.
+   folder containing `scripts` and check the installation.
 
 ```sh
 node scripts/launcher.mjs doctor
@@ -98,12 +128,22 @@ When you see **Ready**, start the dashboard.
 node scripts/launcher.mjs start
 ```
 
-The first launch builds the app and opens a signed-in browser tab.
-An empty inventory is normal. Choose **Add site** to begin.
+The first launch builds the app, starts a private database and opens a
+signed-in browser tab. **An empty inventory is normal.** The example
+switches stay in the demo.
+
+1. Choose **Add site**. Give it a name and enter only the network range
+   you are authorized to manage.
+2. Choose **Open inventory** to add devices. Adding a device records its
+   details. It does not run an audit.
+3. Before contacting any device, read the [collection guide](docs/COLLECTION.md).
+   For practice without device access, return to the demo.
+
 The dashboard keeps running after you close the tab.
 
-| Task | Command from the NULLTRACE folder |
+| Task | Command from the folder containing `scripts` |
 | --- | --- |
+| Start again after stopping | `node scripts/launcher.mjs start` |
 | Check whether it is running | `node scripts/launcher.mjs status` |
 | Reopen a signed-in tab after closing it | `node scripts/launcher.mjs restart` |
 | Stop the dashboard and its database | `node scripts/launcher.mjs stop` |
@@ -360,6 +400,8 @@ for baselines and [the dashboard guide](docs/DASHBOARD.md) for exports.
 | Symptom | Check |
 | --- | --- |
 | Running the downloaded file shows `error: expected version` | Run the [offline test](#experimental-packages) with the full command. For a browser window use [the demo](#install-from-source). |
+| `npm: command not found` | For a terminal audit, skip npm entirely. For the demo, install [Node.js with npm](https://nodejs.org/en/download), reopen the terminal in the source folder and check `node --version` and `npm --version`. |
+| `tar` cannot find the archive | If you already see the executable, skip extraction. Otherwise open a terminal in the folder containing the `.tar.gz` file. [Check your folder](docs/EXPERIMENTAL.md#linux). |
 | Cannot find `scripts/launcher.mjs` | Open the source folder containing `scripts` and `web`. The downloaded platform archive has no launcher. |
 | `node` is missing or too old | Install Node.js 24 or newer, reopen your terminal and check `node --version`. |
 | Dashboard opens Arcade Lab | The standalone demo has no database connection. Run the desktop launcher’s `start` command and use the tab it opens. |
@@ -443,6 +485,14 @@ The [roadmap](docs/ROADMAP.md) tracks completed milestones and remaining
 validation work. The [changelog](CHANGELOG.md) summarizes the release.
 
 ## Test and contribute
+
+For a Git checkout instead of the release ZIP, install [Git](https://git-scm.com/downloads)
+and run
+
+```sh
+git clone https://github.com/THRABDOU/NULLTRACE.git
+cd NULLTRACE
+```
 
 The tested source build used Go 1.27.5, Node.js 26.15.0 and npm 12.2.3.
 The web app uses React 19, TypeScript 7 and Vite 8. Versions are recorded

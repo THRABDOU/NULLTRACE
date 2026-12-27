@@ -1,8 +1,36 @@
 # Team View
 
-**Sharing is off by default.** The demo supports local previews and
-redacted HTML exports. Connected mode also supports read-only LAN sessions
-over a separate HTTPS listener. The operator API stays on loopback.
+**Sharing is off by default.** “Local preview · Sharing off” means only you
+can see the preview. You can always save a redacted HTML copy.
+The development executable and connected dashboard support QR invitations.
+The browser-only demo started with npm or the demo launcher supports local
+preview and export only. The public v0.1.0-experimental executable requires
+connected mode and [manual configuration](#configure-an-authorized-lan).
+
+## Invite a teammate
+
+1. On an authorized private network, open **Team View** and review the
+   preview. Choose **Set up QR sharing**. Select the private IPv4 address
+   on the subnet you share with your teammate. Keep port 9443 if available.
+2. For first use, expand **How to get a certificate** and choose
+   **Download certificate request**. Give only `nulltrace-team.csr` to
+   your network administrator. Ask for a PEM server certificate chain for
+   that IP, signed by an authority both computers or phones already trust.
+   If you cannot get one, use **Save redacted HTML** instead.
+3. Save the returned chain as `team-chain.pem` in the folder shown in
+   Team View. Keep `team-key.pem` private on this computer. The wizard
+   reuses this key for later requests. On Linux the folder and key should
+   be accessible only to you (permissions 700 and 600 respectively).
+4. Choose **Check certificate**. This leaves sharing off. After a restart
+   you can repeat the check with the existing files for the same IP.
+   If the address changed, request a certificate covering the new IP.
+5. Choose **Start LAN sharing → Create invitation** and follow the
+   [approval steps](#start-and-manage-a-session). If the phone shows
+   a certificate warning, stop and ask your administrator to check trust.
+   Choose **Stop sharing** when finished. Exiting the demo also stops it.
+
+The wizard needs no environment variables. If your administrator already
+configured the address and certificate, go straight to **Start LAN sharing**.
 
 ## Try the preview
 
@@ -47,7 +75,7 @@ operator’s trust store must validate the chain. The viewer also needs
 to trust the issuing authority. Start with more than 30 minutes of
 certificate validity remaining. Do not bypass browser certificate warnings.
 
-The following examples use placeholder addresses and paths. Replace them
+For manual configuration, the following examples use placeholder addresses and paths. Replace them
 with your approved values before launching. Keep these variables separate
 from the normal API listen address.
 
@@ -76,7 +104,7 @@ certificates, configure firewall rules or change network settings.
 
 ## Start and manage a session
 
-1. Open **Team View** on the connected dashboard and review the redacted
+1. Open **Team View** in the standalone or connected dashboard and review the redacted
    content. Select **Review progress**, then **Start LAN sharing**.
 2. Choose **Create invitation**. Have one teammate scan the QR code or
    send them the link privately. The QR code is generated locally.

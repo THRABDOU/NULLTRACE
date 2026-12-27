@@ -134,9 +134,17 @@ unavailable operator routes, shutdown, interruption and idle expiry.
 The [package rehearsal](#package-verification) now launches the extracted
 candidate without arguments before initializing PostgreSQL. On Linux,
 a temporary xdg-open helper records the URL. The harness checks the demo
-in a browser, reloads, exports HTML, clicks **Exit demo** and confirms
+in a browser, reloads, verifies QR setup starts inactive, exports HTML, clicks **Exit demo** and confirms
 the process and listener stop. The test runner needs development tools.
 The launched demo gets no database or runtime dependencies on its PATH.
+
+For optional LAN acceptance, follow [the wizard](TEAM_VIEW.md#invite-a-teammate)
+using a synthetic preview. Check that the selected port remains closed
+through certificate verification. Start sharing and scan the QR with a
+trusted phone on the same subnet. Confirm the phone gets no preview until
+approved, then check the redacted results. Exit the demo and verify the
+viewer disconnects and the port closes. Record the OS and browser only.
+Never attach the invitation, key or live network details to test reports.
 
 For desktop acceptance, extract a verified development archive to a new
 folder. With no development tools installed, open the executable in File

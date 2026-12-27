@@ -11,13 +11,15 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"nulltrace/internal/team"
 )
 
 func TestDemoOnly(t *testing.T) {
 	const host = "127.0.0.1:23456"
 	const origin = "http://" + host
 	pings, exits := 0, 0
-	h := demoHandler(host, "sample", func() { pings++ }, func() { exits++ })
+	h := demoHandler(host, "sample", func() { pings++ }, func() { exits++ }, &team.Manager{})
 	for _, tc := range []struct {
 		method, path, origin, id string
 		status                   int
@@ -27,6 +29,9 @@ func TestDemoOnly(t *testing.T) {
 		{"GET", "/launch", "", "", 404},
 		{"GET", "/api/v1/sites", "", "", 404},
 		{"GET", "/api/v1/team", "", "", 404},
+		{"GET", "/demo/team", origin, "sample", 403},
+		{"POST", "/demo/team", origin, "stale", 403},
+		{"POST", "/demo/team", "https://example.org", "sample", 403},
 		{"GET", "/demo/exit", origin, "sample", 403},
 		{"POST", "/demo/exit", "https://example.org", "sample", 403},
 		{"POST", "/demo/exit", origin, "previous", 403},
@@ -34,7 +39,8 @@ func TestDemoOnly(t *testing.T) {
 		{"POST", "/demo/ping", origin, "sample", 204},
 		{"POST", "/demo/exit", origin, "sample", 204},
 	} {
-		r := httptest.NewRequest(tc.method, origin+tc.path, nil)
+		r := httptest.NewRequest(tc.method, tc.path, nil)
+		r.Host = host
 		r.Header.Set("Origin", tc.origin)
 		r.Header.Set("X-Nulltrace-Demo", tc.id)
 		w := httptest.NewRecorder()
@@ -47,7 +53,8 @@ func TestDemoOnly(t *testing.T) {
 		}
 	}
 	for _, hdr := range []string{"host", "site"} {
-		r := httptest.NewRequest("POST", origin+"/demo/exit", nil)
+		r := httptest.NewRequest("POST", "/demo/exit", nil)
+		r.Host = host
 		r.Header.Set("Origin", origin)
 		r.Header.Set("X-Nulltrace-Demo", "sample")
 		if hdr == "host" {
@@ -123,5 +130,29 @@ func TestDemoLifecycle(t *testing.T) {
 				t.Fatal("demo still listening")
 			}
 		})
+	}
+}
+
+func TestDemoTeamControl(t *testing.T) {
+	const host = "127.0.0.1:23456"
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("APPDATA", t.TempDir())
+	h := demoHandler(host, "test", func() {}, func() {}, &team.Manager{})
+	for body, expected := range map[string]int{
+		`{"action":"status"}`:                                         200,
+		`{"action":"setup"}`:                                          200,
+		`{"action":"setup","path":"unknown"}`:                         400,
+		`{"action":"start","snapshot":{"evidence":"Recorded audit"}}`: 400,
+	} {
+		r := httptest.NewRequest("POST", "/demo/team", strings.NewReader(body))
+		r.Host = host
+		r.Header.Set("Origin", "http://"+host)
+		r.Header.Set("X-Nulltrace-Demo", "test")
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != expected {
+			t.Errorf("%s: %d", body, w.Code)
+		}
 	}
 }

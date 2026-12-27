@@ -34,7 +34,29 @@ func (s *Server) teamView(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	state, err := s.team.Apply(cmd)
+	applyTeam(w, &s.team, cmd)
+}
+
+// DemoTeam handles only per-instance, same-origin requests admitted by the
+// standalone loopback handler. The demo has no operator session or database.
+func DemoTeam(w http.ResponseWriter, r *http.Request, manager *team.Manager) {
+	var cmd team.Command
+	if !decode(w, r, &cmd) {
+		return
+	}
+	if cmd.Action == "status" {
+		send(w, 200, manager.Status())
+		return
+	}
+	if cmd.Snapshot != nil && cmd.Snapshot.Evidence == "Recorded audit" {
+		problem(w, 400)
+		return
+	}
+	applyTeam(w, manager, cmd)
+}
+
+func applyTeam(w http.ResponseWriter, manager *team.Manager, cmd team.Command) {
+	state, err := manager.Apply(cmd)
 	switch err {
 	case nil:
 		send(w, 200, state)

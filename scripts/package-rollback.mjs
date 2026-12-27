@@ -140,6 +140,8 @@ async function standalone() {
     stdio: ["ignore", "pipe", "inherit"],
     env: {
       HOME: temp,
+      APPDATA: temp,
+      XDG_CONFIG_HOME: temp,
       USERPROFILE: temp,
       PATH: opener,
       ...(win ? { SystemRoot: process.env.SystemRoot } : {}),
@@ -171,6 +173,11 @@ async function standalone() {
         404,
       );
       await page.reload();
+      await button("Team View").click();
+      await button("Set up QR sharing").click();
+      await button("Refresh addresses").waitFor();
+      assert.equal(await button("Start LAN sharing").count(), 0);
+      await page.keyboard.press("Escape");
       await button("Export report").click();
       const saved = page.waitForEvent("download");
       await button("Download").click();

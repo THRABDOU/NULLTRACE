@@ -83,6 +83,8 @@ func (s Snapshot) valid() bool {
 }
 
 type Command struct {
+	IP       string    `json:"ip,omitempty"`
+	Port     uint16    `json:"port,omitempty"`
 	Scope    string    `json:"scope"`
 	Action   string    `json:"action"`
 	Session  string    `json:"session"`
@@ -94,6 +96,7 @@ type Viewer struct {
 	Approved bool   `json:"approved"`
 }
 type State struct {
+	Setup       *Setup   `json:"setup,omitempty"`
 	Progress    string   `json:"progress"`
 	Scope       string   `json:"scope"`
 	Address     string   `json:"address"`
@@ -128,6 +131,7 @@ type Manager struct {
 	address           string
 	subnet            netip.Prefix
 	certFile, keyFile string
+	managed           bool
 	current           *room
 }
 
@@ -142,20 +146,15 @@ func (m *Manager) Configure(address, cert, key string) {
 	if err != nil || !ap.Addr().Is4() || !ap.Addr().IsPrivate() || ap.Port() < 1024 || cert == "" || key == "" {
 		return
 	}
-	addrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return
-	}
-	for _, a := range addrs {
-		if p, e := netip.ParsePrefix(a.String()); e == nil && p.Addr() == ap.Addr() {
-			m.address = address
-			m.subnet = p.Masked()
-			m.certFile, m.keyFile = cert, key
-			return
-		}
+	if subnet, ok := privateInterfaces()[ap.Addr().String()]; ok {
+		m.managed = false
+		m.address, m.subnet, m.certFile, m.keyFile = address, subnet, cert, key
 	}
 }
 func (m *Manager) certificate() (tls.Certificate, error) {
+	if m.managed && (!privateFile(m.keyFile) || !regularFile(m.certFile)) {
+		return tls.Certificate{}, ErrUnavailable
+	}
 	pair, err := tls.LoadX509KeyPair(m.certFile, m.keyFile)
 	if err != nil {
 		return pair, ErrUnavailable
@@ -181,7 +180,8 @@ func (m *Manager) certificate() (tls.Certificate, error) {
 func random(n int) string { b := make([]byte, n); rand.Read(b); return hex.EncodeToString(b) }
 
 func (m *Manager) start(data []byte) error {
-	if m.address == "" {
+	host, _, _ := net.SplitHostPort(m.address)
+	if m.address == "" || privateInterfaces()[host] != m.subnet {
 		return ErrUnavailable
 	}
 	pair, err := m.certificate()
@@ -290,6 +290,10 @@ func (m *Manager) Apply(cmd Command) (State, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.prune(time.Now())
+	switch cmd.Action {
+	case "setup", "request-certificate", "check-certificate":
+		return m.setup(cmd)
+	}
 	r := m.current
 	// A stale tab must learn that its session ended without reviving it.
 	if cmd.Action == "heartbeat" && (r == nil || r.id != cmd.Session) {

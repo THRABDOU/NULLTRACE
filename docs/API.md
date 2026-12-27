@@ -140,6 +140,13 @@ errors and authentication headers stay out of the response.
 
 ## Team View control
 
+Standalone builds use loopback `POST /demo/team` with same-origin and
+per-instance checks, including `X-Nulltrace-Demo`. Use action `status` to
+read state. Recorded audit snapshots and operator API routes are unavailable.
+Setup commands require an inactive session and leave the LAN port closed.
+Files live in `nulltrace/team` under the OS user configuration directory.
+See [Team View](TEAM_VIEW.md) for certificate requirements.
+
 The authenticated loopback endpoint `GET /api/v1/team` returns configuration
 availability and the current session, viewer codes, approval flags, deadlines,
 scope, review progress and revision. It never returns an outstanding invitation
@@ -148,6 +155,9 @@ authentication and CSRF checks as other operator actions.
 
 | Action | Fields and effect |
 | --- | --- |
+| `setup` | Lists local private IPv4 addresses and the fixed user configuration directory. |
+| `request-certificate` | Assigned private `ip`. Creates or reuses a local key and returns a PEM certificate signing request. |
+| `check-certificate` | Assigned private `ip` and numeric `port` (1024–65535). Checks the chain and key, then sets the in-memory address. |
 | `start` | Empty session, scope and restricted snapshot. Verifies certificate and opens the configured listener. |
 | `heartbeat` | Current session. Keeps the operator lease alive up to the fixed session deadline. |
 | `invite` / `cancel-invite` | Current session. Only the invite response includes a one-use link. |

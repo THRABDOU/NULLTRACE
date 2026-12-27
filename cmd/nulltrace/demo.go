@@ -12,12 +12,14 @@ import (
 	"os/signal"
 	"time"
 
+	"nulltrace/internal/api"
+	"nulltrace/internal/team"
 	"nulltrace/web"
 )
 
-// The standalone demo serves embedded assets only. It never constructs the
-// operator API, reads a database URL, or starts a Team View listener.
-func demoHandler(host, instance string, ping, stop func()) http.Handler {
+// The standalone demo has only lifecycle and redacted Team View controls.
+// It never constructs the operator API or reads a database URL.
+func demoHandler(host, instance string, ping, stop func(), sharing *team.Manager) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
@@ -28,9 +30,13 @@ func demoHandler(host, instance string, ping, stop func()) http.Handler {
 			return
 		}
 		switch r.URL.Path {
-		case "/demo/ping", "/demo/exit":
-			if r.Method != http.MethodPost || r.Header.Get("Origin") != "http://"+host || r.Header.Get("X-Nulltrace-Demo") != instance {
+		case "/demo/ping", "/demo/exit", "/demo/team":
+			if r.URL.IsAbs() || r.URL.RawPath != "" || r.URL.RawQuery != "" || r.Method != http.MethodPost || len(r.Header.Values("Origin")) != 1 || r.Header.Get("Origin") != "http://"+host || r.Header.Get("X-Nulltrace-Demo") != instance {
 				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			if r.URL.Path == "/demo/team" {
+				api.DemoTeam(w, r, sharing)
 				return
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -95,8 +101,11 @@ func serveDemo(ctx context.Context, listener net.Listener, idle time.Duration, l
 		default:
 		}
 	}
+	var sharing team.Manager
+	sharing.Configure(os.Getenv("NULLTRACE_TEAM_ADDR"), os.Getenv("NULLTRACE_TEAM_CERT"), os.Getenv("NULLTRACE_TEAM_KEY"))
+	defer sharing.Stop()
 	server := &http.Server{
-		Handler:           demoHandler(host, instance, ping, stop),
+		Handler:           demoHandler(host, instance, ping, stop, &sharing),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second,
 		MaxHeaderBytes: 16384,
 	}

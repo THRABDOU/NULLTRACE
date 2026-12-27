@@ -2052,3 +2052,17 @@ main:has(.shareBar) > .actions {
 .shareSetup li {
   margin: 8px 0;
 }
+
+.sharePath {
+  padding: 10px;
+  border: 1px solid #29425a;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.shareControls .shareSetup {
+  margin: 0;
+}
+.shareControls input,
+.shareControls select {
+  max-width: 100%;
+}

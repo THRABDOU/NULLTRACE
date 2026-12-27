@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Team View can now guide standalone and connected users through private
+  address selection and a certificate request before creating QR invitations.
+  LAN sharing remains off until explicitly started.
+
 - Opening the dashboard executable starts a standalone synthetic demo.
   Use **Exit demo** to stop it. The demo runs without a database, access
   token, Go or Node.js. The `serve` command still opens saved history.

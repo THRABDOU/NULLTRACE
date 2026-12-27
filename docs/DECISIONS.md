@@ -4,11 +4,11 @@
 
 Dashboard builds with no arguments and the explicit `demo` command serve
 the existing embedded UI on an available IPv4 loopback port. This separate
-handler has no operator API, database configuration, controller or sharing
-listener. It opens the browser through the same OS helper as the desktop
+handler has no operator API, database configuration or controller.
+LAN sharing starts off. It opens the browser through the same OS helper as the desktop
 launcher. There is no launch credential.
 
-The standalone page replaces Connect with Exit demo. Its two control
+The standalone page replaces Connect with Exit demo. Its control
 requests require the expected host, same origin and per-run identifier
 so an old tab cannot close a newer demo on a reused port. Each active
 page checks in every 30 seconds. After three minutes with no check-in,
@@ -22,6 +22,16 @@ executable, its own checksums, synthetic examples and notices. A separate
 manifest covers the archives themselves. Packaging verifies extraction
 for both targets and runs only the native executable with an isolated
 search path. Native clean-machine tests remain a separate release check.
+
+## Reuse Team View for the standalone demo
+
+The local demo accepts only Team View commands alongside ping and exit.
+It rejects recorded audit previews and stops its viewer manager on exit.
+Use the same projection, guest approval, lease and HTTPS checks as connected
+mode. The wizard reads local interface addresses without probing the LAN.
+Only an explicit request creates a key. Only the public certificate request
+goes to the browser. A trusted issuer and viewer trust remain required.
+The browser-only development server has no access to this handler.
 
 ## Isolate Team View from operator access
 

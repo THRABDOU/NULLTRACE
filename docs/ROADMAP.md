@@ -141,11 +141,16 @@ Node.js, Go, PostgreSQL, sign-in or network access beyond loopback.
 1. Open the extracted executable to launch Arcade Lab in the default
    browser. Keep a local URL available if automatic launch fails.
 2. Provide the guided tour, offline GNS3 import and report download.
-   Keep saved history, operator actions and LAN sharing separate.
+   Keep saved history and operator actions separate.
 3. Stop with **Exit demo** and shut down after the last tab stops checking
    in. Confirm that reopening the executable starts a fresh demo.
 4. [Verify the extracted package](TESTING.md#standalone-demo) on Linux and
    Windows, including a manual launch from each desktop file manager.
+
+5. Offer optional [QR invitations](TEAM_VIEW.md#invite-a-teammate) in the
+   standalone demo. List private addresses, guide certificate setup and
+   verify viewer approval, redaction and shutdown. Validate with a physical
+   phone on a trusted LAN before marking desktop acceptance complete.
 
 The published v0.1.0-experimental packages still require a command.
 The new behavior is confined to development builds pending validation.

@@ -32,6 +32,13 @@ choose **Run** if prompted. The browser opens Arcade Lab. No setup or
 sign-in is needed. If the browser doesn't open, use the address printed
 by the program. Choose **Exit demo** to stop. Open the file again to restart.
 
+**Want to invite a teammate?** Open **Team View → Set up QR sharing**.
+“Sharing off” means the preview is private. Choose your shared network
+and follow the [certificate steps](docs/TEAM_VIEW.md#invite-a-teammate).
+After verification, choose **Start LAN sharing → Create invitation**.
+Approve the viewer after checking their code. Without a trusted certificate,
+choose **Save redacted HTML** to share a copy offline.
+
 This feature is still under test. The public v0.1.0-experimental release
 uses the instructions below.
 

@@ -1,5 +1,34 @@
 # Progress
 
+## 2026-12-27 Milestone 10 · Optional QR invitations
+
+The standalone demo now uses the existing viewer service with explicit
+opt-in. Added internal/team/setup.go and setup_test.go for private interface
+selection and certificate requests. Updated internal/team/session.go and
+view.go, internal/api/team.go, cmd/nulltrace/demo.go and demo_test.go,
+web/src/Sharing.tsx, main.tsx and style.module.css. Added a setup smoke
+check in scripts/package-rollback.mjs. Updated README, CHANGELOG and the
+API, DECISIONS, ROADMAP, TEAM_VIEW, TESTING and PROGRESS documents.
+
+Passed locally on Linux:
+
+- Web build, format:check, test:ci (34 tests), test:browser and
+  `node --test scripts/launcher.test.mjs` (7 tests).
+- `go vet ./...`, `go test -count=1 ./...`, `go vet -tags dashboard ./...`,
+  `go test -race -tags dashboard -count=1 ./...` and three seconds of
+  FuzzDecode. The interrupted suite resumed at dashboard vet.
+- `node scripts/package.mjs`, scripts/package-isolation.sh and
+  scripts/package-rollback.mjs with the previous and candidate stages.
+  The connected scripts/team-test.sh browser run passed on PostgreSQL 19.
+- A local Playwright rehearsal with an ephemeral issuer and a pinned test
+  viewer exercised the extracted Linux package. Requested a certificate,
+  checked the port was closed, started sharing, decoded the QR image and
+  matched the invitation. Verified approval gating, results and port
+  closure on exit. No persistent trust or firewall changes.
+
+Next, check native desktop launches and an actual trusted phone. No new
+public release was created.
+
 ## 2026-12-27 Milestone 10 · Standalone browser demo
 
 Dashboard-enabled executables open a synthetic local demo with no arguments

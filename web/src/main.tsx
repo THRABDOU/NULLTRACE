@@ -1,4 +1,4 @@
-import { SharingProvider } from "./Sharing";
+import { SharingProvider, standaloneSharing } from "./Sharing";
 import { TeamPreview } from "./TeamPreview";
 import { teamSnapshot } from "./team";
 import { useEffect, useMemo, useState } from "react";
@@ -53,6 +53,8 @@ import s from "./style.module.css";
 const query = new URLSearchParams(location.search);
 const demo = query.get("demo") === "1";
 const desktop = demo ? query.get("desktop") : null;
+
+const demoSharing = desktop ? standaloneSharing(desktop) : undefined;
 
 async function demoControl(action: "ping" | "exit") {
   const response = await fetch("/demo/" + action, {
@@ -417,7 +419,7 @@ function App({ initial, message }: { initial: string; message: string }) {
         </div>
       </div>
       <main>
-        <SharingProvider api={demo ? undefined : api}>
+        <SharingProvider api={demo ? demoSharing : api}>
           <div hidden={!gns3}>
             <LabWorkspace
               visible={gns3}

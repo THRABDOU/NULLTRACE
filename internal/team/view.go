@@ -18,8 +18,11 @@ func (m *Manager) serve(r *room, w http.ResponseWriter, q *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
+	m.mu.Lock()
+	address, subnet := m.address, m.subnet
+	m.mu.Unlock()
 	peer, err := netip.ParseAddrPort(q.RemoteAddr)
-	if err != nil || !m.subnet.Contains(peer.Addr()) || q.Host != m.address || q.TLS == nil || q.URL.IsAbs() || q.URL.RawQuery != "" || q.URL.RawPath != "" {
+	if err != nil || !subnet.Contains(peer.Addr()) || q.Host != address || q.TLS == nil || q.URL.IsAbs() || q.URL.RawQuery != "" || q.URL.RawPath != "" {
 		w.WriteHeader(403)
 		return
 	}
@@ -34,7 +37,7 @@ func (m *Manager) serve(r *room, w http.ResponseWriter, q *http.Request) {
 		w.WriteHeader(404)
 		return
 	}
-	if q.Header.Get("Origin") != "https://"+m.address || q.Header.Get("Content-Type") != "text/plain" {
+	if q.Header.Get("Origin") != "https://"+address || q.Header.Get("Content-Type") != "text/plain" {
 		w.WriteHeader(403)
 		return
 	}

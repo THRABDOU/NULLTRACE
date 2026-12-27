@@ -173,12 +173,16 @@ async function check(dir, db, expected, create, browser = false) {
       "X-NetDoctor-CSRF": "1",
       "Content-Type": "application/json",
     };
-    assert.equal((await get(sites)).status, 401);
+    const denied = await get(sites);
+    assert.equal(denied.status, 401);
+    await denied.text();
     const demo = await get("/?demo=1");
     assert.equal(demo.status, 200);
     const script = (await demo.text()).match(/src="(\/assets\/[^"]+\.js)"/);
     assert(script);
-    assert.equal((await get(script[1])).status, 200);
+    const asset = await get(script[1]);
+    assert.equal(asset.status, 200);
+    assert((await asset.arrayBuffer()).byteLength > 0);
     if (create) {
       const result = await get(sites, {
         method: "POST",
@@ -186,13 +190,15 @@ async function check(dir, db, expected, create, browser = false) {
         body: JSON.stringify({ name: create, scopes: ["192.0.2.0/29"] }),
       });
       assert.equal(result.status, 201);
+      await result.text();
     }
     const response = await get(sites, { headers });
     assert.equal(response.status, 200);
-    if (browser) await dashboard(url, key, expected);
     const body = await response.text();
     for (const name of ["before-upgrade", "after-upgrade"])
       assert.equal(body.includes(name), expected.includes(name));
+    // Finish reading all timed responses before starting a browser.
+    if (browser) await dashboard(url, key, expected);
   } finally {
     child.stdin.end();
     const [code] = await done;

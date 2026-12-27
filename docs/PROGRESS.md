@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-27 Milestone 7 · Browser timing
+
+The first Windows run verified the dashboard and then timed out reading
+a pending API response. Updated scripts/package-rollback.mjs to consume
+each response within its five-second deadline before launching the browser.
+Kept both timeout and content checks. Prettier passed. Repeated the
+b0dafc9 rehearsal on Linux with a six-second delay before Chromium startup
+using `CHROME_PATH="$PWD/.cache/m7-slow-browser" bash .cache/m7-native.sh`.
+The delayed launch, dashboard check, restore and second database check
+passed. Separate negative checks rejected a modified archive and identical
+builds. Rerun both hosted platforms on the corrected revision.
+
 ## 2026-12-27 Milestone 7 · Isolation and rollback
 
 Added scripts/package-isolation.sh and scripts/package-rollback.mjs.
